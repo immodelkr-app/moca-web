@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AuditionPhoto from './AuditionPhoto';
 import {
     fetchAuditionEntries, uploadAuditionPhoto, createAuditionEntry, deleteAuditionEntry,
     openAudition, closeAudition, reopenAuditionDraft, fetchVoteTally, splitWinners, resetAuditionVotes,
@@ -211,7 +212,7 @@ const AdminClassAudition = ({ classData, onStatusChange }) => {
                                     {main.map(entry => (
                                         <div key={entry.id}>
                                             <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden bg-white mb-3">
-                                                {entry.photo_url ? <img src={entry.photo_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-2xl font-black text-amber-300">{entry.entry_number}</div>}
+                                                <AuditionPhoto entry={entry} />
                                             </div>
                                             <p className="font-black text-slate-700">{entry.entry_number}번{entry.display_name ? ` · ${entry.display_name}` : ''}</p>
                                             <p className="text-amber-500 text-xs font-bold mt-1">{entry.voteCount}표</p>
@@ -227,7 +228,7 @@ const AdminClassAudition = ({ classData, onStatusChange }) => {
                                     {sub.map(entry => (
                                         <div key={entry.id}>
                                             <div className="w-20 h-20 mx-auto rounded-2xl overflow-hidden bg-white mb-3">
-                                                {entry.photo_url ? <img src={entry.photo_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-2xl font-black text-slate-300">{entry.entry_number}</div>}
+                                                <AuditionPhoto entry={entry} />
                                             </div>
                                             <p className="font-black text-slate-700">{entry.entry_number}번{entry.display_name ? ` · ${entry.display_name}` : ''}</p>
                                             <p className="text-slate-400 text-xs font-bold mt-1">{entry.voteCount}표</p>
@@ -292,13 +293,7 @@ const AdminClassAudition = ({ classData, onStatusChange }) => {
                             return (
                                 <div key={entry.id} className="relative bg-slate-50 rounded-2xl p-3 border border-slate-100">
                                     <div className="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 mb-2">
-                                        {entry.photo_url ? (
-                                            <img src={entry.photo_url} alt="" className="w-full h-full object-cover" />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                                <span className="material-symbols-outlined text-3xl">person</span>
-                                            </div>
-                                        )}
+                                        <AuditionPhoto entry={entry} />
                                     </div>
                                     <p className="text-sm font-black text-slate-700">{entry.entry_number}번{entry.display_name ? ` · ${entry.display_name}` : ''}</p>
                                     {voteInfo && (auditionStatus === 'open' || auditionStatus === 'closed') && (

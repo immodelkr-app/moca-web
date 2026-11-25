@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import AuditionPhoto from './AuditionPhoto';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient';
 import { fetchVoteTally, subscribeToAuditionVotes } from '../services/classAuditionService';
@@ -138,7 +139,7 @@ const AdminClassAuditionPresent = () => {
                                     {subGroup.map(entry => (
                                         <div key={entry.id} className="flex flex-col items-center gap-3">
                                             <div className="w-[18vh] h-[18vh] min-w-[110px] min-h-[110px] rounded-[28px] overflow-hidden border-4 border-slate-400 shadow-xl">
-                                                {entry.photo_url ? <img src={entry.photo_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-slate-800 flex items-center justify-center text-4xl font-black">{entry.entry_number}</div>}
+                                                <AuditionPhoto entry={entry} />
                                             </div>
                                             <p className="text-xl font-black">{entry.entry_number}번{entry.display_name ? ` · ${entry.display_name}` : ''}</p>
                                             <p className="text-slate-300 font-bold">{entry.voteCount}표</p>
@@ -154,7 +155,7 @@ const AdminClassAuditionPresent = () => {
                                     {mainGroup.map(entry => (
                                         <div key={entry.id} className="flex flex-col items-center gap-3">
                                             <div className="w-[28vh] h-[28vh] min-w-[150px] min-h-[150px] rounded-[32px] overflow-hidden border-4 border-amber-400 shadow-2xl shadow-amber-400/30">
-                                                {entry.photo_url ? <img src={entry.photo_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-slate-800 flex items-center justify-center text-6xl font-black">{entry.entry_number}</div>}
+                                                <AuditionPhoto entry={entry} />
                                             </div>
                                             <p className="text-2xl font-black">{entry.entry_number}번{entry.display_name ? ` · ${entry.display_name}` : ''}</p>
                                             <p className="text-amber-300 font-bold">{entry.voteCount}표</p>
@@ -173,7 +174,7 @@ const AdminClassAuditionPresent = () => {
                     {tally.map(entry => (
                         <div key={entry.id} className="flex items-center gap-4">
                             <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-800 flex-shrink-0 flex items-center justify-center font-black text-lg">
-                                {entry.photo_url ? <img src={entry.photo_url} alt="" className="w-full h-full object-cover" /> : entry.entry_number}
+                                <AuditionPhoto entry={entry} />
                             </div>
                             <div className="flex-1">
                                 <p className="font-black text-sm mb-1.5">{entry.entry_number}번{entry.display_name ? ` · ${entry.display_name}` : ''}</p>
