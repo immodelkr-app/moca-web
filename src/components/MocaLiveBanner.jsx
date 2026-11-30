@@ -30,7 +30,15 @@ export const RtmpPlayer = ({ src, title }) => {
             hls.loadSource(src);
             hls.attachMedia(video);
             hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
-            return () => hls.destroy();
+            // 네트워크가 끊겼다 붙으면(Connection reset 등) hls.js가 fatal로 멈춰 검은 화면이 되므로 스스로 재시도한다.
+            let retryTimer;
+            hls.on(Hls.Events.ERROR, (_, data) => {
+                if (!data.fatal) return;
+                if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
+                clearTimeout(retryTimer);
+                retryTimer = setTimeout(() => hls.loadSource(src), 2000);
+            });
+            return () => { clearTimeout(retryTimer); hls.destroy(); };
         }
 
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
