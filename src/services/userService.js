@@ -238,8 +238,9 @@ export const getUser = () => {
  */
 export const isLoggedIn = () => !!getUser();
 
-// 구글 OAuth "웹 클라이언트" ID (공개값). Supabase 구글 provider의 Client ID와 같아야 한다. 비어 있으면 버튼 숨김.
-export const GOOGLE_WEB_CLIENT_ID = '';
+// 구글 OAuth "웹 클라이언트" ID (공개값, GCP 프로젝트 IMMOCA의 'immoca'). Supabase 구글 provider의 Client ID와 같아야 한다.
+// 같은 프로젝트에 Android 클라이언트 2개(업로드키·Play 앱서명키 SHA-1)가 있어야 앱에서 계정창이 뜬다. 비어 있으면 버튼 숨김.
+export const GOOGLE_WEB_CLIENT_ID = '1035713999053-4i9a5k0gsn0457uroib1eef93cjssedo.apps.googleusercontent.com';
 const GoogleSignIn = registerPlugin('GoogleSignIn');
 
 /** 앱(안드로이드) 구글 로그인 버튼을 보여줄 수 있는지: 새 앱 버전 + 클라이언트 ID 설정 완료 */
