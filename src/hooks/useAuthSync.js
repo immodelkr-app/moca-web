@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase, isSupabaseEnabled } from '../services/supabaseClient';
-import { saveUser, getMyUsers, logoutUser } from '../services/userService';
+import { saveUser, getMyUsers, logoutUser, requestMocaSessionToken } from '../services/userService';
 import { USER_COLS_SAFE } from '../services/userColumns';
 import { syncUserWithCore } from '../lib/imCoreAuth';
 
@@ -128,6 +128,8 @@ export const useAuthSync = () => {
                     // 다른 계정(bestRecord)의 연락처·닉네임이 섞이지 않도록 등급만 이어받는다
                     const mergedUser = { ...currentRecord, social: true };
                     saveUser(mergedUser);
+                    // 모델뷰티 자동 로그인 토큰 (전화번호가 있는 회원만 의미 있음)
+                    if (currentRecord.phone) await requestMocaSessionToken({ accessToken: session.access_token });
 
                     // im-core-auth SSO 동기화 (master_user_id 없는 경우에만)
                     if (!currentRecord.master_user_id && currentRecord.phone) {

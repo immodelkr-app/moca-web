@@ -281,6 +281,8 @@ export const completeSocialProfile = async ({ name, phone, address, address_deta
 
     const updated = { ...user, name, phone, address, address_detail, terms_consent: true, marketing_consent: !!marketing };
     saveUser(updated);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) await requestMocaSessionToken({ accessToken: session.access_token });
     notifyAdmin(`[모카] 신규 회원가입(구글): ${name} (${phone})`);
     try {
         const syncResult = await syncUserWithCore({ phoneNumber: phone, localUserId: user.id, name });
@@ -310,6 +312,21 @@ export const signInWithSocial = async (provider) => {
 };
 
 export const MOCA_SESSION_TOKEN_KEY = 'moca_session_token';
+
+/**
+ * 모델뷰티 자동 로그인용 서버 서명 토큰 발급 (실패해도 로그인은 그대로 진행).
+ * 일반 회원은 { nickname, passwordHash }, 구글 회원은 { accessToken }(Supabase 로그인 토큰)으로 본인 확인.
+ */
+export const requestMocaSessionToken = async (proof) => {
+    try {
+        const r = await fetch('/api/moca-session', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(proof),
+        });
+        const j = r.ok ? await r.json() : null;
+        if (j?.token) localStorage.setItem(MOCA_SESSION_TOKEN_KEY, j.token);
+    } catch (e) { /* 토큰 없으면 모델뷰티는 일반 로그인으로 열림 */ }
+};
 
 /**
  * 사용자 로그인 로직
@@ -370,15 +387,7 @@ export const loginUser = async (nickname, password) => {
             }
         }
 
-        // 모델뷰티 자동 로그인용 서버 서명 토큰 발급 (실패해도 로그인은 그대로 진행)
-        try {
-            const r = await fetch('/api/moca-session', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nickname, passwordHash: hash }),
-            });
-            const j = r.ok ? await r.json() : null;
-            if (j?.token) localStorage.setItem(MOCA_SESSION_TOKEN_KEY, j.token);
-        } catch (e) { /* 토큰 없으면 모델뷰티는 일반 로그인으로 열림 */ }
+        await requestMocaSessionToken({ nickname, passwordHash: hash });
 
         return { user: data, error: null };
     } else {
