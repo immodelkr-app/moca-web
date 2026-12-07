@@ -18,10 +18,16 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file("C:\\Users\\myday\\Documents\\immodel-key.jks")
-            storePassword "immodel1234"
-            keyAlias "key0"
-            keyPassword "immodel1234"
+            // 서명키 정보는 저장소 밖 파일(내 문서\immodel-key.properties)에서 읽는다. 비밀번호를 git에 두지 않기 위해.
+            def ksFile = new File(System.getProperty("user.home"), "Documents/immodel-key.properties")
+            if (ksFile.exists()) {
+                def ks = new Properties()
+                ksFile.withInputStream { ks.load(it) }
+                storeFile file(ks.storeFile)
+                storePassword ks.storePassword
+                keyAlias ks.keyAlias
+                keyPassword ks.keyPassword
+            }
         }
     }
     buildTypes {
