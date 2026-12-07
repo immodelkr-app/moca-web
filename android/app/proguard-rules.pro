@@ -35,3 +35,7 @@
 
 # Firebase Cloud Messaging (capacitor-push-notifications)
 -keep class com.google.firebase.messaging.** { *; }
+
+# Credential Manager(구글 로그인): R8이 Play 서비스 연결 클래스를 지우지 않게
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

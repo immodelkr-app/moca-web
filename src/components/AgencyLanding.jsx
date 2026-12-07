@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DaumPostcode from 'react-daum-postcode';
 import { fetchAgencies } from '../services/agencyService';
-import { saveUser, getUser, logoutUser, saveUserToSupabase, loginUser, checkNicknameDuplicate, signInWithSocial, syncUserWithCore, updateMasterUserIdInSupabase } from '../services/userService';
+import { saveUser, getUser, logoutUser, saveUserToSupabase, loginUser, checkNicknameDuplicate, isGoogleNativeAvailable, signInWithGoogleNative, syncUserWithCore, updateMasterUserIdInSupabase } from '../services/userService';
 import { registerCompany, uploadBusinessCert } from '../services/companyService';
 import { isPasskeySupported, loginWithPasskey } from '../services/passkeyService';
 import { fetchHomepageSettings } from '../services/settingsService';
@@ -240,6 +240,19 @@ const AgencyLanding = () => {
         }
     };
 
+
+    // 앱 구글 로그인: 성공하면 useAuthSync가 회원 생성 후 대시보드로 이동시킨다
+    const handleGoogleLogin = async () => {
+        setLoginLoading(true);
+        setLoginError('');
+        try {
+            await signInWithGoogleNative();
+        } catch (err) {
+            console.error('[GoogleLogin] failed:', err);
+            if (err?.code !== 'CANCELED') setLoginError('구글 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            setLoginLoading(false);
+        }
+    };
 
     // ── 닉네임 중복 확인 ──
     const handleCheckNickname = async () => {
@@ -607,6 +620,18 @@ const AgencyLanding = () => {
                                 >
                                     <span className="material-symbols-outlined text-[24px]">fingerprint</span>
                                     <span>지문 / 생체인식 로그인</span>
+                                </button>
+                            )}
+
+                            {isGoogleNativeAvailable() && (
+                                <button
+                                    type="button"
+                                    onClick={handleGoogleLogin}
+                                    disabled={loginLoading}
+                                    className="w-full py-3.5 rounded-2xl bg-white text-[#1F1235] font-black text-base border-2 border-[#E8E0FA] flex items-center justify-center gap-2 hover:bg-[#F8F5FF] transition-all disabled:opacity-50"
+                                >
+                                    <img src="https://www.google.com/favicon.ico" alt="" className="w-5 h-5" />
+                                    <span>Google로 계속하기</span>
                                 </button>
                             )}
 

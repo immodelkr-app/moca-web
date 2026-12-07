@@ -5,7 +5,7 @@
  * Supabase가 설정되지 않으면 localStorage만 사용합니다.
  */
 import { supabase, isSupabaseEnabled } from './supabaseClient';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { syncUserWithCore, updateGradeInCore } from '../lib/imCoreAuth';
 import { notifyAdmin } from './solapiService';
 import { USER_COLS_SAFE, CONTACT_COLS } from './userColumns';
@@ -237,6 +237,59 @@ export const getUser = () => {
  * 로그인 여부 확인
  */
 export const isLoggedIn = () => !!getUser();
+
+// 구글 OAuth "웹 클라이언트" ID (공개값). Supabase 구글 provider의 Client ID와 같아야 한다. 비어 있으면 버튼 숨김.
+export const GOOGLE_WEB_CLIENT_ID = '';
+const GoogleSignIn = registerPlugin('GoogleSignIn');
+
+/** 앱(안드로이드) 구글 로그인 버튼을 보여줄 수 있는지: 새 앱 버전 + 클라이언트 ID 설정 완료 */
+export const isGoogleNativeAvailable = () => !!GOOGLE_WEB_CLIENT_ID && Capacitor.isPluginAvailable('GoogleSignIn');
+
+/**
+ * 앱 구글 계정 선택창 → Supabase 로그인. 회원 생성/이동은 useAuthSync(SIGNED_IN)가 처리.
+ * nonce: 구글엔 SHA-256 해시를, Supabase엔 원문을 넘겨 토큰 재사용 공격을 막는다.
+ */
+export const signInWithGoogleNative = async () => {
+    const rawNonce = crypto.randomUUID();
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+    const hashedNonce = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const { idToken } = await GoogleSignIn.signIn({ serverClientId: GOOGLE_WEB_CLIENT_ID, nonce: hashedNonce });
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce: rawNonce });
+    if (error) throw error;
+};
+
+/**
+ * 소셜 가입 추가정보 저장 (이름·전화·주소·약관). 본인 확인은 auth.uid()(구글 세션).
+ */
+export const completeSocialProfile = async ({ name, phone, address, address_detail, marketing }) => {
+    const user = getUser();
+    if (!user?.id) return { error: { message: '로그인 정보가 없습니다.' } };
+    const { data: inUse, error: dupErr } = await supabase.rpc('phone_in_use', { p_phone: phone, p_user_type: 'model' });
+    if (dupErr) return { error: dupErr };
+    if (inUse) return { error: { message: '이미 가입된 전화번호입니다. 기존 아이디로 로그인해 주세요. (아이디 찾기 이용 가능)' } };
+
+    const { error: contactErr } = await supabase.rpc('update_my_contact', {
+        p_nickname: '', p_hash: '', p_id: user.id, p_patch: { phone, address, address_detail },
+    });
+    if (contactErr) return { error: { message: '정보를 저장하지 못했습니다. 다시 로그인해 주세요.' } };
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('users').update({
+        name, terms_consent: true, terms_consent_at: now, marketing_consent: !!marketing, marketing_consent_at: marketing ? now : null,
+    }).eq('id', user.id);
+    if (error) return { error: { message: '정보를 저장하지 못했습니다.' } };
+
+    const updated = { ...user, name, phone, address, address_detail, terms_consent: true, marketing_consent: !!marketing };
+    saveUser(updated);
+    notifyAdmin(`[모카] 신규 회원가입(구글): ${name} (${phone})`);
+    try {
+        const syncResult = await syncUserWithCore({ phoneNumber: phone, localUserId: user.id, name });
+        if (syncResult?.success && syncResult?.masterUserId) {
+            await supabase.rpc('set_master_user_id', { p_id: user.id, p_master: syncResult.masterUserId });
+            saveUser({ ...updated, master_user_id: syncResult.masterUserId });
+        }
+    } catch (e) { console.warn('[completeSocialProfile] im-core-auth 동기화 실패 (비중단):', e.message); }
+    return { error: null };
+};
 
 /**
  * 소셜 로그인 (간편 로그인) 시작

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase, isSupabaseEnabled } from '../services/supabaseClient';
-import { saveUser, getMyUsers } from '../services/userService';
+import { saveUser, getMyUsers, logoutUser } from '../services/userService';
 import { USER_COLS_SAFE } from '../services/userColumns';
 import { syncUserWithCore } from '../lib/imCoreAuth';
 
@@ -89,14 +89,20 @@ export const useAuthSync = () => {
             const user = session.user;
             // 이메일 없는 소셜 유저(카카오 등)도 처리
             const email = (user.email || user.user_metadata?.email || '').toLowerCase();
-            // 이메일이 없으면 uid 기반 임시 이메일 생성 (DB 저장용)
-            const effectiveEmail = email || `social_${user.id.substring(0, 8)}@noemail.local`;
 
             try {
                 // 1. 현재 UUID 계정 확인
                 // (소셜 로그인 세션으로 본인 확인 — 닉네임/해시 없이 auth.uid() 기준)
                 const { data: myRows } = await getMyUsers('', '');
                 const currentRecord = myRows.find((r) => r.id === user.id) || null;
+
+                // 탈퇴(익명화)한 계정은 같은 구글 계정으로 다시 들어올 수 없게 차단
+                if (currentRecord?.user_type === 'withdrawn') {
+                    await logoutUser();
+                    alert('탈퇴한 계정입니다. 다시 이용하시려면 고객센터로 문의해 주세요.');
+                    shouldRedirect = false;
+                    return;
+                }
 
                 // 2. 이메일로 기존 계정 검색 (이메일이 있는 경우만)
                 let emailRecords = [];
@@ -119,7 +125,8 @@ export const useAuthSync = () => {
                         await supabase.rpc('claim_social_grade');
                         currentRecord.grade = bestGrade;
                     }
-                    const mergedUser = { ...currentRecord, ...bestRecord, id: user.id };
+                    // 다른 계정(bestRecord)의 연락처·닉네임이 섞이지 않도록 등급만 이어받는다
+                    const mergedUser = { ...currentRecord, social: true };
                     saveUser(mergedUser);
 
                     // im-core-auth SSO 동기화 (master_user_id 없는 경우에만)
@@ -146,26 +153,32 @@ export const useAuthSync = () => {
                         user.user_metadata?.full_name ||
                         user.user_metadata?.name ||
                         (email ? email.split('@')[0] : `user_${user.id.substring(0, 6)}`);
+                    // 필수 컬럼(phone·address·password_hash)은 빈값/무작위로 채우고, 전화·주소는 가입 직후 추가정보 화면에서 받는다.
+                    // password_hash 무작위: 닉네임+비번 로그인 경로로는 이 계정에 들어올 수 없게 함
                     const newUser = {
                         id: user.id,
-                        nickname: bestRecord?.nickname || `${rawNickname.replace(/\s/g, '')}_${user.id.substring(0, 4)}`,
-                        name: bestRecord?.name || rawNickname,
+                        nickname: `${rawNickname.replace(/\s/g, '')}_${user.id.substring(0, 4)}`,
+                        name: rawNickname,
                         email: email || null,
-                        grade: bestGrade,
-                        joinedAt: new Date().toISOString()
+                        phone: '',
+                        address: '',
+                        password_hash: `social:${crypto.randomUUID()}`,
+                        user_type: 'model',
                     };
 
                     const { data: created, error: insertError } = await supabase
                         .from('users').insert([newUser]).select(USER_COLS_SAFE).single();
                     if (insertError) {
-                        console.warn('[useAuthSync] Insert failed, saving locally:', insertError.message);
+                        console.warn('[useAuthSync] Insert failed:', insertError.message);
                     }
                     // 가입 INSERT의 등급은 서버가 SILVER로 고정하므로, 같은 이메일의 기존 최고 등급은 RPC로 이어받는다
                     if (created && bestGrade !== created.grade) {
                         const { data: claimed } = await supabase.rpc('claim_social_grade');
                         if (claimed) created.grade = claimed;
                     }
-                    const savedUser = created || newUser;
+                    if (!created) throw insertError || new Error('회원 생성 실패');
+                    const savedUser = { ...created, phone: '', social: true };
+                    delete savedUser.password_hash;
                     saveUser(savedUser);
 
                     // im-core-auth SSO 동기화 (phone이 있는 경우에만)
@@ -193,18 +206,10 @@ export const useAuthSync = () => {
 
             } catch (err) {
                 console.error('[useAuthSync] Sync failed:', err);
-                // 동기화 실패해도 세션은 있으므로 최소한의 로컬 저장
-                const rawNickname =
-                    user.user_metadata?.full_name ||
-                    user.user_metadata?.name ||
-                    effectiveEmail.split('@')[0];
-                saveUser({
-                    id: user.id,
-                    nickname: rawNickname,
-                    name: rawNickname,
-                    email: email || null,
-                    grade: 'SILVER',
-                });
+                // DB 회원 없이 로컬만 저장하면 반쯤 로그인된 깨진 상태가 되므로 로그아웃 처리
+                await logoutUser();
+                alert('구글 로그인 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+                shouldRedirect = false;
             } finally {
                 const isInteractive = sessionStorage.getItem('interactive_login') === 'true';
                 if (isInteractive) {

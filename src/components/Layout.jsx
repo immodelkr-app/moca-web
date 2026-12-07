@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { logoutUser, deleteMyAccount, getUser, GRADE_INFO, GRADE_EMOJI } from '../services/userService';
 import ProfileEditModal from './ProfileEditModal';
+import SocialOnboardingModal from './SocialOnboardingModal';
 
 
 
@@ -70,6 +71,8 @@ const moreMenuItems = [
 const Layout = () => {
     const [showMoreMenu, setShowMoreMenu] = useState(false);
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+    // 구글로 가입하고 아직 전화번호를 안 넣은 회원 → 추가정보 입력창
+    const [needsOnboarding, setNeedsOnboarding] = useState(() => !!getUser()?.social && !getUser()?.phone);
     const [userGrade, setUserGrade] = useState(getUser()?.grade || 'BASIC');
     const navigate = useNavigate();
     const location = useLocation();
@@ -347,6 +350,8 @@ const Layout = () => {
                         </div>
                     </>
                 )}
+
+                {needsOnboarding && <SocialOnboardingModal onDone={() => setNeedsOnboarding(false)} />}
 
                 {/* ── 마이페이지(회원정보수정) 모달 ── */}
                 {isProfileModalOpen && (
