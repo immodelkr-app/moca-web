@@ -1,14 +1,7 @@
 // 모카 로그인 성공 직후 호출: 닉네임+비밀번호 해시(일반 회원) 또는 Supabase 로그인 토큰(구글 회원)을
 // 서버가 다시 확인하고 서버 서명 세션 토큰을 발급한다.
 // 이 토큰이 있어야만 모델뷰티 티켓(/api/mb-ticket)을 받을 수 있다. 환경변수: MOCA_SESSION_SECRET
-import { sign } from './_mocaToken.js';
-
-const SESSION_DAYS = 30;
-
-const issue = (user, secret) => sign({
-    uid: user.id, phone: String(user.phone || '').replace(/\D/g, ''), nickname: user.nickname,
-    exp: Date.now() + SESSION_DAYS * 864e5,
-}, secret);
+import { issueSession as issue } from './_mocaToken.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });

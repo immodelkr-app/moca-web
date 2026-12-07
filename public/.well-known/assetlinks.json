@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.immodel.mocapp",
+      "sha256_cert_fingerprints": [
+        "40:16:A9:A8:49:EA:75:02:D8:CD:BC:54:64:96:EA:B4:4B:7D:2E:C9:6B:91:0D:0C:33:CB:4D:D8:9C:02:05:14",
+        "58:6C:9A:C7:59:75:1C:67:DC:58:98:16:2E:22:D3:90:94:29:3A:CC:53:31:64:97:79:DC:E2:15:78:0D:3C:62"
+      ]
+    }
+  }
+]

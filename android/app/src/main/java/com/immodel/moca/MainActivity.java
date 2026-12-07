@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(GoogleSignInPlugin.class);
+        registerPlugin(RestoreCredentialPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

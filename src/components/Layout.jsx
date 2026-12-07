@@ -91,6 +91,8 @@ const Layout = () => {
             }
         };
         performSync();
+        // 로그인된 앱 회원: 자격증명 복원 키가 없으면 만들어 둔다 (새 폰 자동 로그인용)
+        import('../services/restoreCredentialService').then((m) => m.ensureRestoreKey()).catch(() => {});
     }, [location.pathname]); // 경로 이동 시마다 혹시 모를 변경 체크 (선택)
 
     const gradeInfo = GRADE_INFO[userGrade] || GRADE_INFO.SILVER;
@@ -351,7 +353,10 @@ const Layout = () => {
                     </>
                 )}
 
-                {needsOnboarding && <SocialOnboardingModal onDone={() => setNeedsOnboarding(false)} />}
+                {needsOnboarding && <SocialOnboardingModal onDone={() => {
+                    setNeedsOnboarding(false);
+                    import('../services/restoreCredentialService').then((m) => m.ensureRestoreKey()).catch(() => {});
+                }} />}
 
                 {/* ── 마이페이지(회원정보수정) 모달 ── */}
                 {isProfileModalOpen && (

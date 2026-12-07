@@ -25,3 +25,9 @@ export const verify = (token, secret) => {
         return null;
     }
 };
+
+// 모카 세션 토큰(30일) 발급: 모델뷰티 티켓 등 "로그인한 회원" 증명에 쓰인다
+export const issueSession = (user, secret) => sign({
+    uid: user.id, phone: String(user.phone || '').replace(/\D/g, ''), nickname: user.nickname,
+    exp: Date.now() + 30 * 864e5,
+}, secret);

@@ -149,6 +149,16 @@ const AgencyLanding = () => {
         isPasskeySupported().then(setBiometricSupported);
     }, []);
 
+    // 새 폰·재설치 후 첫 실행: 자격증명 복원 키가 있으면 자동 로그인
+    useEffect(() => {
+        if (getUser()) return;
+        import('../services/restoreCredentialService')
+            .then((m) => m.tryRestoreLogin())
+            .then((user) => { if (user) handleLoginSuccess(user); })
+            .catch(() => {});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     useEffect(() => {
         const storedUser = getUser();
         if (storedUser) {

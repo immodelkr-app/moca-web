@@ -222,7 +222,7 @@ export const getUser = () => {
             const expiresAt = new Date(parsed.auth_expires_at);
             if (now > expiresAt) {
                 // 만료된 경우 로그아웃 처리
-                logoutUser();
+                logoutUser({ expired: true });
                 return null;
             }
         }
@@ -463,11 +463,15 @@ export const resetUserPassword = async (nickname, phone, code, newPassword) => {
 
 /**
  * 로그아웃
+ * @param {{ expired?: boolean }} opts expired: 세션 만료로 인한 자동 로그아웃이면 true → 자격증명 복원 키는 유지
  */
-export const logoutUser = async () => {
+export const logoutUser = async ({ expired = false } = {}) => {
     // 1. 로컬 저장소를 먼저 비워 UI가 즉시 반응하게 함
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(MOCA_SESSION_TOKEN_KEY);
+
+    // 직접 로그아웃하면 복원 키도 삭제 (남겨두면 새 폰·재설치 때 이 계정으로 자동 로그인됨). 순환 import 방지로 동적 import
+    if (!expired) import('./restoreCredentialService').then((m) => m.clearRestoreKey()).catch(() => {});
 
     // 2. Supabase 세션 종료 (await으로 완전히 종료 후 반환)
     try {

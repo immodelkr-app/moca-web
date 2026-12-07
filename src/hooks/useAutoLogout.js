@@ -23,7 +23,7 @@ export const useAutoLogout = () => {
                 const expiresAt = new Date(user.auth_expires_at);
                 if (now > expiresAt) {
                     // 유효시간(기본 1시간) 만료됨
-                    logoutUser();
+                    logoutUser({ expired: true });
                     alert("로그인 세션(1시간)이 만료되어 자동 로그아웃 되었습니다.");
                     navigate('/', { replace: true });
                 }
