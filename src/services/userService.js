@@ -418,6 +418,25 @@ export const logoutUser = async () => {
 
 
 /**
+ * 회원 탈퇴 (본인 확인 RPC로 users 행 삭제 후 로그아웃)
+ */
+export const deleteMyAccount = async () => {
+    const user = getUser();
+    if (!user?.id || !isSupabaseEnabled()) return { error: { message: '로그인 정보가 없습니다.' } };
+    const { data, error } = await supabase.rpc('delete_my_account', {
+        p_nickname: user.nickname || '',
+        p_hash: user.password_hash || '',
+        p_id: user.id,
+    });
+    if (error || !data) {
+        console.error('[userService] delete_my_account error:', error);
+        return { error: { message: '탈퇴 처리에 실패했습니다. 다시 로그인한 뒤 시도해 주세요.' } };
+    }
+    await logoutUser();
+    return { error: null };
+};
+
+/**
  * 회원 등급 조회
  */
 export const getUserGrade = () => {

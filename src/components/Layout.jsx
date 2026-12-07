@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { logoutUser, getUser, GRADE_INFO, GRADE_EMOJI } from '../services/userService';
+import { logoutUser, deleteMyAccount, getUser, GRADE_INFO, GRADE_EMOJI } from '../services/userService';
 import ProfileEditModal from './ProfileEditModal';
 
 
@@ -106,6 +106,14 @@ const Layout = () => {
         }
     };
 
+    const handleDeleteAccount = async () => {
+        if (!window.confirm('정말 탈퇴하시겠습니까?\n개인정보·프로필·투어일지가 삭제되며 복구할 수 없습니다.\n(결제 기록은 관련 법령에 따라 보관됩니다)')) return;
+        const { error } = await deleteMyAccount();
+        if (error) { alert(error.message); return; }
+        alert('탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.');
+        window.location.href = '/';
+    };
+
     return (
         <div className="min-h-screen flex overflow-x-hidden w-full max-w-[100vw]" style={{ backgroundColor: 'var(--moca-bg)' }}>
 
@@ -163,6 +171,9 @@ const Layout = () => {
                     >
                         <span className="material-symbols-outlined text-[18px]">logout</span>
                         <span className="text-xs font-bold tracking-widest">로그아웃</span>
+                    </button>
+                    <button onClick={handleDeleteAccount} className="text-left text-[10px] text-[#C4B8DA] underline hover:text-[#EF4444] transition-colors">
+                        회원탈퇴
                     </button>
                     <p className="text-[10px] text-[#9CA3AF] tracking-widest uppercase">© 2026 I'M MODEL</p>
                 </div>
@@ -325,6 +336,12 @@ const Layout = () => {
                                 >
                                     <span className="material-symbols-outlined text-[18px]">logout</span>
                                     로그아웃
+                                </button>
+                                <button
+                                    onClick={() => { setShowMoreMenu(false); handleDeleteAccount(); }}
+                                    className="w-full mt-3 text-center text-[11px] text-[#C4B8DA] underline hover:text-[#EF4444] transition-colors"
+                                >
+                                    회원탈퇴
                                 </button>
                             </div>
                         </div>
