@@ -73,7 +73,12 @@ const ModelCastingDetailPage = () => {
                         {isExternal && <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-black">외부 공고</span>}
                     </div>
                     <h2 className="text-xl font-black text-[#1F1235] leading-snug">{casting.title}</h2>
-                    <p className="text-[12px] text-[#9CA3AF] font-bold mt-1.5">{casting.companies?.company_name || casting.producer_name || '업체'}{casting.companies?.verification_status === 'verified' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[#7C3AED]"><span className="material-symbols-outlined text-[13px]">verified</span>모카 인증업체</span>}{viewCount !== null && ` · 조회 ${viewCount}명`}</p>
+                    {casting.companies?.verification_status === 'verified' && (
+                        <p className="flex items-center gap-0.5 text-[12px] text-[#7C3AED] font-black mt-2">
+                            <span className="material-symbols-outlined text-[15px] leading-none">verified</span>모카 인증업체
+                        </p>
+                    )}
+                    <p className="text-[12px] text-[#9CA3AF] font-bold mt-1">{casting.companies?.company_name || casting.producer_name || '업체'}{viewCount !== null && ` · 조회 ${viewCount}명`}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-sm">

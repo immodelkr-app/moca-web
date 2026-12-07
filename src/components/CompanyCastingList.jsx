@@ -75,11 +75,11 @@ const CompanyCastingList = () => {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-xl font-black text-[#1F1235]">{company?.company_name || '모카캐스팅'}</h1>
-                    <p className="text-[11px] text-[#9CA3AF] font-bold mt-0.5">
-                        이번 달 등록 {monthlyCount}/{MONTHLY_POSTING_LIMIT}
+                    <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#9CA3AF] font-bold mt-0.5">
+                        <span>이번 달 등록 {monthlyCount}/{MONTHLY_POSTING_LIMIT}</span>
                         {isVerified && (
-                            <span className="ml-2 inline-flex items-center gap-1 text-[#7C3AED]">
-                                <span className="material-symbols-outlined text-[13px]">verified</span>
+                            <span className="inline-flex items-center gap-1 text-[#7C3AED]">
+                                <span className="material-symbols-outlined text-[13px] leading-none">verified</span>
                                 모카 인증업체
                             </span>
                         )}
