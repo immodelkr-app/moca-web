@@ -16,9 +16,7 @@ const ProfileEditModal = ({ onClose, onUpdateSuccess }) => {
         window.location.href = '/';
     };
     const handleDeleteAccount = async () => {
-        if (!window.confirm('정말 탈퇴하시겠습니까?
-개인정보·프로필·투어일지가 삭제되며 복구할 수 없습니다.
-(결제 기록은 관련 법령에 따라 보관됩니다)')) return;
+        if (!window.confirm('정말 탈퇴하시겠습니까?\n개인정보·프로필·투어일지가 삭제되며 복구할 수 없습니다.\n(결제 기록은 관련 법령에 따라 보관됩니다)')) return;
         const { error } = await deleteMyAccount();
         if (error) { alert(error.message); return; }
         alert('탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.');
