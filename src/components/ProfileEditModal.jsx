@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, isSupabaseEnabled } from '../services/supabaseClient';
-import { getUser, updateUserProfile, updateMasterUserIdInSupabase, getMyUsers } from '../services/userService';
+import { getUser, updateUserProfile, updateMasterUserIdInSupabase, getMyUsers, logoutUser, deleteMyAccount } from '../services/userService';
 import { getPasskeyStatus, registerPasskey } from '../services/passkeyService';
 import { getPointsBalance, getPointsHistory, syncUserWithCore } from '../lib/imCoreAuth';
 import { fetchMyCoupons } from '../services/attendanceService';
@@ -11,6 +11,20 @@ import ModelBeautyBanner from './ModelBeautyBanner';
 const USER_KEY = 'i_model_user';
 
 const ProfileEditModal = ({ onClose, onUpdateSuccess }) => {
+    const handleLogout = async () => {
+        await logoutUser();
+        window.location.href = '/';
+    };
+    const handleDeleteAccount = async () => {
+        if (!window.confirm('정말 탈퇴하시겠습니까?
+개인정보·프로필·투어일지가 삭제되며 복구할 수 없습니다.
+(결제 기록은 관련 법령에 따라 보관됩니다)')) return;
+        const { error } = await deleteMyAccount();
+        if (error) { alert(error.message); return; }
+        alert('탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.');
+        window.location.href = '/';
+    };
+
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -652,6 +666,19 @@ const ProfileEditModal = ({ onClose, onUpdateSuccess }) => {
                         </div>
 
                     </form>
+
+                    {/* 로그아웃 / 회원탈퇴 */}
+                    <div className="mt-8 pt-5 border-t border-[#E8E0FA] flex flex-col items-center gap-3">
+                        <button type="button" onClick={handleLogout}
+                            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-white border border-[#E8E0FA] text-[#9CA3AF] font-bold text-sm hover:text-[#EF4444] hover:border-[#FCA5A5] transition-all">
+                            <span className="material-symbols-outlined text-[18px]">logout</span>
+                            로그아웃
+                        </button>
+                        <button type="button" onClick={handleDeleteAccount}
+                            className="text-[11px] text-[#C4B8DA] underline hover:text-[#EF4444] transition-colors">
+                            회원탈퇴
+                        </button>
+                    </div>
                 </div>
 
                 {/* Sticky Footer with Save Button */}
