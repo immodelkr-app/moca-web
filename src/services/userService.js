@@ -125,6 +125,7 @@ export const saveUserToSupabase = async (userData) => {
                 phoneNumber: userData.phone,
                 localUserId: data.id,
                 name: userData.name || userData.nickname,
+                grade: data.grade, // 가입 시 서버가 정한 등급(신규 모델 GOLD)을 공화국에도 전달
             });
             if (syncResult?.success && syncResult?.masterUserId) {
                 await supabase.rpc('set_master_user_id', { p_id: data.id, p_master: syncResult.masterUserId });

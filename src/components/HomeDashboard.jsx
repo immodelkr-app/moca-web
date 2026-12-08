@@ -25,7 +25,8 @@ const COMMUNITY_ITEMS = [
     { icon: 'photo_camera', label: '모카그램', route: '/home/cert', newKey: 'cert', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
     { icon: 'smart_display', label: '모카TV', route: '/home/tv', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
     { icon: 'quiz', label: '모카퀴즈', route: '/home/quiz', color: 'text-[#A21CAF]', bgLight: 'bg-[#FAE8FF]' },
-    { icon: 'workspace_premium', label: '등급 신청하기', route: '/upgrade', color: 'text-[#D97706]', bgLight: 'bg-[#FEF3C7]' },
+    // 신규 가입자는 GOLD로 시작하므로 당분간 숨김 (유료화 때 다시 노출)
+    // { icon: 'workspace_premium', label: '등급 신청하기', route: '/upgrade', color: 'text-[#D97706]', bgLight: 'bg-[#FEF3C7]' },
 ];
 
 const HomeDashboard = () => {

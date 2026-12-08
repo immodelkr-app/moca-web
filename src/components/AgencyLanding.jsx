@@ -400,6 +400,7 @@ const AgencyLanding = () => {
             }
             // ────────────────────────────────────────────────────────────────
 
+            alert('가입이 잘 되었습니다.\n앞으로 멋진 광고모델 활동하세요!');
             handleLoginSuccess(finalUser);
         } catch (err) {
             setSignupError(err.message || '회원가입에 실패했습니다.');
