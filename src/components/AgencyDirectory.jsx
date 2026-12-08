@@ -407,7 +407,7 @@ const AgencyDirectory = () => {
 
     const handleTrendClick = (agency, allowed) => {
         if (!allowed) {
-            showToast('AI 에이전시 동향분석은 GOLD 등급 이상부터 이용 가능합니다.', 'error');
+            showToast('AI 에이전시 동향분석은 액티브모델 등급부터 이용 가능합니다.', 'error');
             setTimeout(() => navigate('/upgrade'), 1800);
             return;
         }
@@ -434,7 +434,7 @@ const AgencyDirectory = () => {
                     {/* Grade Badge */}
                     <div className="flex items-center gap-1.5 bg-[#F3E8FF] border border-[#E8E0FA] rounded-full px-3 py-1.5">
                         <span className="text-sm">{GRADE_EMOJI[grade] || '🤍'}</span>
-                        <span className="text-[#7C3AED] text-xs font-bold">{GRADE_INFO[grade]?.label || 'SILVER'}</span>
+                        <span className="text-[#7C3AED] text-xs font-bold">{GRADE_INFO[grade]?.label || '루키모델'}</span>
                     </div>
                 </div>
 
@@ -569,7 +569,7 @@ const AgencyDirectory = () => {
                                         {/* 텍스트 */}
                                         <div>
                                             <p className="text-[#1F1235] font-black text-lg leading-tight mb-1.5">
-                                                GOLD 등급 전용 에이전시
+                                                액티브모델 전용 에이전시
                                             </p>
                                             <p className="text-[#7C3AED] font-black text-2xl mb-1">
                                                 +{hiddenCount}곳 더 있어요
@@ -681,7 +681,7 @@ const AgencyDirectory = () => {
                             </div>
                             <div>
                                 <p className="text-[#1F1235] font-black text-lg leading-tight">
-                                    프로필 발송은 GOLD 등급부터 가능해요
+                                    프로필 발송은 액티브모델 등급부터 가능해요
                                 </p>
                             </div>
                             <GoldConditionChecklist

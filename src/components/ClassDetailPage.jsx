@@ -182,8 +182,8 @@ const ClassDetailPage = () => {
         let searchTerms = [myGrade];
 
         if (myGrade === 'GUEST' || myGrade === 'MEMBER') searchTerms.push('일반', '비회원', '기본', '베이직');
-        if (myGrade === 'SILVER') searchTerms.push('실버', 'SILVER');
-        if (myGrade === 'GOLD') searchTerms.push('골드', 'GOLD');
+        if (myGrade === 'SILVER') searchTerms.push('실버', 'SILVER', '루키');
+        if (myGrade === 'GOLD') searchTerms.push('골드', 'GOLD', '액티브');
         if (myGrade === 'IMODEL' || myGrade === 'VIP') searchTerms.push('VIP', 'IMODEL', '아임모델', '전속모델', '전속');
 
         const p = cls.class_pricing.find(item => 

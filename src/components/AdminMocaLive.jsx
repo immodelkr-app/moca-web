@@ -1860,7 +1860,7 @@ const AdminMocaLive = () => {
                         <div>
                             <label className="text-[11px] font-bold text-[var(--moca-text-3)]">노출 대상 등급 *</label>
                             <div className="flex gap-2 mt-1">
-                                {[{ id: 'ALL', label: '전체등급 공개' }, { id: 'GOLD', label: '골드모카 등급 전용' }].map((opt) => (
+                                {[{ id: 'ALL', label: '전체등급 공개' }, { id: 'GOLD', label: '액티브모델 등급 전용' }].map((opt) => (
                                     <label
                                         key={opt.id}
                                         className={`flex-1 cursor-pointer text-center py-2.5 rounded-xl border-2 text-[12px] font-black transition-colors ${form.targetGrade === opt.id ? 'border-[var(--moca-primary)] bg-[var(--moca-primary)]/5 text-[var(--moca-primary)]' : 'border-[var(--moca-border)] text-[var(--moca-text-3)]'}`}
@@ -1877,7 +1877,7 @@ const AdminMocaLive = () => {
                                     </label>
                                 ))}
                             </div>
-                            <p className="text-[10px] text-[var(--moca-text-3)] mt-1">골드모카 등급 전용으로 설정하면 GOLD 이상 회원에게만 홈 대시보드에 노출됩니다.</p>
+                            <p className="text-[10px] text-[var(--moca-text-3)] mt-1">액티브모델 등급 전용으로 설정하면 액티브모델 이상 회원에게만 홈 대시보드에 노출됩니다.</p>
                         </div>
 
                         <div>

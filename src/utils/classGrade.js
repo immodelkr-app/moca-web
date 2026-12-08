@@ -3,7 +3,7 @@
 // 여러 등급은 쉼표로 저장 (예: 'GOLD,IMODEL')
 export const CLASS_GRADE_OPTIONS = [
     { id: 'ALL', label: '전체등급신청', short: '전체등급', alias: [] },
-    { id: 'GOLD', label: '골드회원등급', short: '골드멤버', alias: ['GOLD', '골드'] },
+    { id: 'GOLD', label: '액티브모델등급', short: '액티브모델', alias: ['GOLD', '골드', '액티브'] },
     { id: 'IMODEL', label: '아임모델 등급신청', short: '아임모델', alias: ['IMODEL', '아임모델'] },
     { id: 'EXCLUSIVE', label: '전속모델 등급신청', short: '전속모델', alias: ['VIP', '전속모델', 'EXCLUSIVE'] },
 ];
