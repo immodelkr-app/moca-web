@@ -84,7 +84,7 @@ const UpgradePage = () => {
                 </button>
                 <div>
                     <h1 className="text-xl font-black text-[#1F1235] tracking-tight">광고모델 활동 신청</h1>
-                    <p className="text-[#9CA3AF] text-xs mt-0.5">액티브모델로 광고모델 활동을 시작하세요</p>
+                    <p className="text-[#9CA3AF] text-xs mt-0.5">열정모델로 광고모델 활동을 시작하세요</p>
                 </div>
             </div>
 
@@ -102,7 +102,7 @@ const UpgradePage = () => {
                             현재 등급: {GRADE_INFO[userGrade]?.label || userGrade}
                         </p>
                         <p className="text-[#9CA3AF] text-xs">
-                            {isAlreadyGold ? '액티브모델 이용 중입니다 👍' : '지금 신청하면 무제한 에이전시 조회!'}
+                            {isAlreadyGold ? '열정모델 이용 중입니다 👍' : '지금 신청하면 무제한 에이전시 조회!'}
                         </p>
                     </div>
                 </div>
@@ -189,7 +189,7 @@ const UpgradePage = () => {
                                 <div className="w-12 h-12 mx-auto rounded-full bg-[#F3E8FF] flex items-center justify-center mb-3">
                                     <span className="text-2xl">👑</span>
                                 </div>
-                                <h3 className="text-[#9333EA] font-black text-base mb-1">액티브모델</h3>
+                                <h3 className="text-[#9333EA] font-black text-base mb-1">열정모델</h3>
                                 <p className="text-[#7C3AED] font-black text-lg">상담 후 승인</p>
                                 <p className="text-[#9CA3AF] text-[10px] mt-1">광고모델 활동</p>
                             </div>
@@ -200,7 +200,7 @@ const UpgradePage = () => {
                             <div className="grid grid-cols-[1fr_70px_70px] px-4 py-3 border-b border-[#E8E0FA] bg-[#F8F5FF]">
                                 <span className="text-[#5B4E7A] text-[11px] font-bold">기능</span>
                                 <span className="text-[#5B4E7A] text-[11px] font-bold text-center">루키모델</span>
-                                <span className="text-[#B45309] text-[11px] font-bold text-center">액티브모델</span>
+                                <span className="text-[#B45309] text-[11px] font-bold text-center">열정모델</span>
                             </div>
                             {FEATURES.map((feat, i) => (
                                 <div key={i} className={`grid grid-cols-[1fr_70px_70px] px-4 py-3 items-center ${i < FEATURES.length - 1 ? 'border-b border-[#E8E0FA]' : ''}`}>
@@ -237,7 +237,7 @@ const UpgradePage = () => {
                                         ? 'bg-gradient-to-br from-[#9333EA] to-[#7C3AED] text-white shadow-xl shadow-[#9333EA]/20 hover:opacity-95'
                                         : 'bg-[#F3E8FF] text-[#9333EA] border border-[#E8E0FA]'}`}>
                                 <span className="text-xl">{canApply ? '👑' : '📋'}</span>
-                                {canApply ? '액티브모델 신청하기' : `액티브모델 신청 조건 보기 (${eligibilityCommentCount}/${eligibility?.requiredCommentCount ?? 3})`}
+                                {canApply ? '열정모델 신청하기' : `열정모델 신청 조건 보기 (${eligibilityCommentCount}/${eligibility?.requiredCommentCount ?? 3})`}
                             </button>
                         )}
                     </div>
@@ -254,7 +254,7 @@ const UpgradePage = () => {
                                 <p className="text-amber-700 font-black text-sm">상담 후 등급 승인 안내</p>
                                 <p className="text-amber-600 text-xs mt-1 leading-relaxed">
                                     등급을 선택하고 아래 버튼을 누르면 신청서 작성이 시작됩니다.<br />
-                                    담당자가 확인 후 등업 승인 및 절차 안내를 드리며, 확인 완료 후 액티브모델 등급이 적용됩니다.
+                                    담당자가 확인 후 등업 승인 및 절차 안내를 드리며, 확인 완료 후 열정모델 등급이 적용됩니다.
                                 </p>
                             </div>
                         </div>
@@ -280,7 +280,7 @@ const UpgradePage = () => {
                                                         {plan.label}
                                                     </p>
                                                     <p className="text-[#9CA3AF] text-[13px] font-bold mt-0.5">
-                                                        액티브모델 혜택
+                                                        열정모델 혜택
                                                     </p>
                                                 </div>
                                             </div>
@@ -331,7 +331,7 @@ const UpgradePage = () => {
                                             </div>
                                         ))}
                                         <p className="text-[#9333EA] text-xs font-black text-center pt-1 leading-snug">
-                                            {eligibility?.allComplete ? '액티브모델 신청 조건을 모두 충족했어요' : <>미션 {eligibilityRemaining}개만 더 하면<br />액티브모델이 될 수 있어요</>}
+                                            {eligibility?.allComplete ? '열정모델 신청 조건을 모두 충족했어요' : <>미션 {eligibilityRemaining}개만 더 하면<br />열정모델이 될 수 있어요</>}
                                         </p>
                                     </div>
                                 )}
@@ -352,7 +352,7 @@ const UpgradePage = () => {
                             {/* 등업 신청 버튼 */}
                             {isAlreadyGold ? (
                                 <div className="w-full py-5 rounded-[24px] bg-[#F8F5FF] text-[#9CA3AF] font-black text-base text-center border border-[#E8E0FA]">
-                                    이미 액티브모델입니다 👑
+                                    이미 열정모델입니다 👑
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-3">
@@ -410,7 +410,7 @@ const UpgradePage = () => {
                                 이용 안내
                             </p>
                             <ul className="text-[#9CA3AF] text-[11px] space-y-1 pl-4">
-                                <li>• 신청 확인 후 영업일 1일 이내 액티브모델 등급이 적용됩니다.</li>
+                                <li>• 신청 확인 후 영업일 1일 이내 열정모델 등급이 적용됩니다.</li>
                                 <li>• 등급 업그레이드 관련 문의는 카카오톡 채널로 연락해주세요.</li>
                             </ul>
                         </div>

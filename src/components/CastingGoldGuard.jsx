@@ -29,7 +29,7 @@ const CastingGoldGuard = ({ children }) => {
     return (
         <div className="min-h-screen bg-white">
             <GoldGateModal
-                title="모카캐스팅은 액티브모델 등급부터 이용할 수 있어요"
+                title="모카캐스팅은 열정모델 등급부터 이용할 수 있어요"
                 onClose={() => navigate('/home/dashboard', { replace: true })}
             />
         </div>

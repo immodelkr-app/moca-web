@@ -635,7 +635,7 @@ export const syncUserGrade = async () => {
  */
 export const GRADE_INFO = {
     SILVER: { label: '루키모델', color: '#C0C0C0', bg: 'bg-slate-400/20', text: 'text-slate-600' },
-    GOLD: { label: '액티브모델', color: '#F59E0B', bg: 'bg-yellow-500/20', text: 'text-amber-700' },
+    GOLD: { label: '열정모델', color: '#F59E0B', bg: 'bg-yellow-500/20', text: 'text-amber-700' },
     IMODEL: { label: '아임모델', color: '#EC4899', bg: 'bg-pink-500/20', text: 'text-pink-600' },
     VIP: { label: '전속모델', color: '#8B5CF6', bg: 'bg-purple-500/20', text: 'text-purple-700' },
 };

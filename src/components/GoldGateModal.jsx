@@ -32,7 +32,7 @@ const MarketingConsentInline = () => {
 
     return (
         <div className="w-full max-w-xs rounded-2xl bg-white/80 border border-[#FFD700]/30 p-4 text-left">
-            <p className="text-xs font-black text-[#1F1235]">액티브모델이 되기 전에도 새 소식을 받아보세요</p>
+            <p className="text-xs font-black text-[#1F1235]">열정모델이 되기 전에도 새 소식을 받아보세요</p>
             <dl className="mt-2 space-y-1 text-[11px] leading-relaxed">
                 <div className="flex gap-1.5"><dt className="font-black text-[#B45309] shrink-0">받는 내용</dt><dd className="font-bold text-[#5B4E7A]">모카캐스팅 새 공고, 새 에이전시 리스트</dd></div>
                 <div className="flex gap-1.5"><dt className="font-black text-[#B45309] shrink-0">받는 방법</dt><dd className="font-bold text-[#5B4E7A]">앱 푸시 · 문자 · 카카오톡</dd></div>
@@ -105,7 +105,7 @@ const GoldGateModal = ({ title, onClose }) => {
                             onUpgradeClick={() => { onClose(); navigate('/upgrade'); }}
                         />
                     ) : (
-                        <p className="text-[#B45309] text-xs font-bold">액티브모델 신청 조건을 확인하는 중...</p>
+                        <p className="text-[#B45309] text-xs font-bold">열정모델 신청 조건을 확인하는 중...</p>
                     )}
 
                     <MarketingConsentInline />

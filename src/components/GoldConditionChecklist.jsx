@@ -44,14 +44,14 @@ const GoldConditionChecklist = ({ goldEligibility, goldEligibilityRemaining, onU
 
             {!goldEligibility.allComplete ? (
                 <div className="w-full max-w-xs py-4 rounded-[20px] bg-white/70 border border-[#FFD700]/30 text-[#B45309] font-black text-sm text-center leading-snug">
-                    미션 {goldEligibilityRemaining}개만 더 하면<br />액티브모델이 될 수 있어요
+                    미션 {goldEligibilityRemaining}개만 더 하면<br />열정모델이 될 수 있어요
                 </div>
             ) : (
                 <button
                     onClick={onUpgradeClick}
                     className="w-full max-w-xs py-4 rounded-[20px] bg-gradient-to-r from-[#FFD700] to-[#F9A825] text-[#1F1235] font-black text-base shadow-lg shadow-[#FFD700]/30 hover:scale-[1.02] active:scale-[0.98] transition-all"
                 >
-                    액티브모델 업그레이드
+                    열정모델 업그레이드
                 </button>
             )}
         </>

@@ -318,8 +318,8 @@ export const approveUpgradeRequest = async (requestId, userNickname, months) => 
     // 6. 등급 승인 안내 푸시 발송 (실패해도 승급 처리 자체는 성공으로 유지)
     if (!gradeError) {
         sendTargetedPush({
-            title: '🎉 액티브모델 승인 완료!',
-            body: `${months}개월 액티브모델로 업그레이드되었습니다. 특별한 혜택을 지금 확인해보세요!`,
+            title: '🎉 열정모델 승인 완료!',
+            body: `${months}개월 열정모델로 업그레이드되었습니다. 특별한 혜택을 지금 확인해보세요!`,
             route: '/home/smart-profile',
             nicknames: [userNickname],
         }).catch(err => console.error('[approveUpgradeRequest] GOLD 등급 승인 푸시 발송 실패:', err));

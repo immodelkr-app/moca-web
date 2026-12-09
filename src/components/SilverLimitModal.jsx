@@ -36,7 +36,7 @@ const SilverLimitModal = ({ onClose, daysLeft = 3, isAlreadyBlocked = false }) =
                     {/* Title */}
                     <div className="text-center">
                         <h2 className="text-[#1F1235] font-black text-xl leading-tight mb-1">
-                            액티브모델 안내
+                            열정모델 안내
                         </h2>
                         <p className="text-[#9CA3AF] text-[13px] font-bold">
                             루키모델 일일 한도 소진
@@ -65,7 +65,7 @@ const SilverLimitModal = ({ onClose, daysLeft = 3, isAlreadyBlocked = false }) =
                             <span className="material-symbols-outlined text-[20px] text-[#F9A825] flex-shrink-0 mt-0.5">workspace_premium</span>
                             <div>
                                 <p className="text-[#1F1235] font-black text-sm leading-snug">
-                                    액티브모델은 무제한 이용 가능
+                                    열정모델은 무제한 이용 가능
                                 </p>
                                 <p className="text-[#9CA3AF] text-[11px] mt-1 font-bold">
                                     횟수 제한 없이 모든 기능을 자유롭게 사용하세요
@@ -76,13 +76,13 @@ const SilverLimitModal = ({ onClose, daysLeft = 3, isAlreadyBlocked = false }) =
 
                     {/* Benefit list */}
                     <div className="w-full px-2">
-                        <p className="text-[#9CA3AF] text-[10px] font-black uppercase tracking-widest mb-3">액티브모델 전용 혜택</p>
+                        <p className="text-[#9CA3AF] text-[10px] font-black uppercase tracking-widest mb-3">열정모델 전용 혜택</p>
                         <div className="flex flex-col gap-2">
                             {[
                                 '프로필 무제한 발송',
                                 '에이전시 이메일 주소 공개',
                                 '투어일지 무제한 작성',
-                                '액티브모델 전용 캐스팅 정보 열람',
+                                '열정모델 전용 캐스팅 정보 열람',
                             ].map((item) => (
                                 <div key={item} className="flex items-center gap-2">
                                     <span className="material-symbols-outlined text-[16px] text-[#FFD700] drop-shadow-sm">check_circle</span>
@@ -98,7 +98,7 @@ const SilverLimitModal = ({ onClose, daysLeft = 3, isAlreadyBlocked = false }) =
                             onClick={handleUpgrade}
                             className="w-full py-4.5 rounded-[20px] bg-gradient-to-r from-[#FFD700] to-[#F9A825] text-[#1F1235] font-black text-base shadow-xl shadow-[#FFD700]/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
                         >
-                            액티브모델 업그레이드
+                            열정모델 업그레이드
                         </button>
                         <button
                             onClick={onClose}

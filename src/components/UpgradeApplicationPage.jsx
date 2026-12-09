@@ -93,7 +93,7 @@ const UpgradeApplicationPage = () => {
                 <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-[#F3E8FF] flex items-center justify-center hover:bg-[#EDE8FF] transition-colors text-[#9333EA] mr-4">
                     <span className="material-symbols-outlined text-[20px]">arrow_back</span>
                 </button>
-                <h1 className="text-xl font-black text-[#1F1235] tracking-tight">액티브모델 신청서 작성</h1>
+                <h1 className="text-xl font-black text-[#1F1235] tracking-tight">열정모델 신청서 작성</h1>
             </header>
 
             <div className="w-full max-w-4xl mt-6 px-4">
@@ -151,8 +151,8 @@ const UpgradeApplicationPage = () => {
                             2. 규정 및 혜택 안내
                         </h3>
                         <div className="bg-[#F8F5FF] rounded-2xl p-6 text-sm text-[#5B4E7A] space-y-4">
-                            <p>1. 신청 후 담당자가 확인 안내를 발송하며, 신청 승인 후 액티브모델 등급이 즉시 반영됩니다.</p>
-                            <p>2. 액티브모델 회원은 앱 내 무제한 에이전시 조회 기능과 캐스팅 등록, 사진 등록 권한을 얻습니다.</p>
+                            <p>1. 신청 후 담당자가 확인 안내를 발송하며, 신청 승인 후 열정모델 등급이 즉시 반영됩니다.</p>
+                            <p>2. 열정모델 회원은 앱 내 무제한 에이전시 조회 기능과 캐스팅 등록, 사진 등록 권한을 얻습니다.</p>
                             <p>3. 서비스 이용 기간 중 등급 변경은 회사 규약에 따라 진행됩니다.</p>
                             <p>4. 제출되는 개인정보와 서명 기록은 등업 및 본인 확인 목적으로 안전하게 보관됩니다.</p>
                         </div>

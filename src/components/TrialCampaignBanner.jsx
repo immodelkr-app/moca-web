@@ -7,7 +7,7 @@ import { getUserGrade } from '../services/userService';
 // 모델뷰티가 운영 중인 체험단을 모카 홈에 그대로 노출한다.
 // 신청/심사/배송지는 전부 모델뷰티 쪽에서 처리되므로, 이 컴포넌트는 목록 노출과
 // 딥링크(모델뷰티 앱의 해당 체험단 상세로 바로 이동)만 담당한다.
-// 체험단 신청은 액티브모델 등급부터 가능 — 실버는 목록만 보고, 클릭 시 업그레이드 유도.
+// 체험단 신청은 열정모델 등급부터 가능 — 실버는 목록만 보고, 클릭 시 업그레이드 유도.
 const TrialCampaignBanner = () => {
     const navigate = useNavigate();
     const [campaigns, setCampaigns] = useState([]);
@@ -20,7 +20,7 @@ const TrialCampaignBanner = () => {
 
     const handleOpen = (path) => {
         if (!isGold) {
-            setToast('체험단 신청은 액티브모델 등급부터 가능합니다');
+            setToast('체험단 신청은 열정모델 등급부터 가능합니다');
             setTimeout(() => setToast(null), 2500);
             setTimeout(() => navigate('/upgrade'), 1200);
             return;

@@ -70,7 +70,7 @@ const ClassApplyModal = ({ cls, currentUser, myPriceInfo, myPrice, onClose, onSu
     const gradeKey = (currentUser?.grade || 'MEMBER').toUpperCase();
     const gradeEmoji = GRADE_EMOJI[gradeKey] || '👤';
     // 가격표 라벨이 없을 때 내부 등급코드(VIP/IMODEL)가 그대로 노출되지 않도록 한글 등급명으로 변환
-    const GRADE_NAME = { VIP: '전속모델', IMODEL: '아임모델', GOLD: '액티브모델', SILVER: '루키모델' };
+    const GRADE_NAME = { VIP: '전속모델', IMODEL: '아임모델', GOLD: '열정모델', SILVER: '루키모델' };
     const gradeDisplay = myPriceInfo?.grade_label || GRADE_NAME[gradeKey] || currentUser?.grade || 'MEMBER';
 
     const handleSubmit = async (useCoupon = false) => {
