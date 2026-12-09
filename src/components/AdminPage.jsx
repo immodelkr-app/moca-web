@@ -2092,11 +2092,11 @@ const AdminPage = () => {
                                                                 {grades.map(g => {
                                                                     if (g === 'GOLD') {
                                                                         return (
-                                                                            <optgroup key={g} label={`${GRADE_EMOJI[g]} ${g}`} className="bg-white">
-                                                                                <option value="GOLD_1">1개월 골드</option>
-                                                                                <option value="GOLD_3">3개월 골드</option>
-                                                                                <option value="GOLD_6">6개월 골드</option>
-                                                                                <option value="GOLD_12">12개월 골드</option>
+                                                                            <optgroup key={g} label={`${GRADE_EMOJI[g]} ${GRADE_INFO[g]?.label || g}`} className="bg-white">
+                                                                                <option value="GOLD_1">1개월 액티브모델</option>
+                                                                                <option value="GOLD_3">3개월 액티브모델</option>
+                                                                                <option value="GOLD_6">6개월 액티브모델</option>
+                                                                                <option value="GOLD_12">12개월 액티브모델</option>
                                                                             </optgroup>
                                                                         );
                                                                     }
@@ -2108,7 +2108,7 @@ const AdminPage = () => {
                                                                 })}
                                                                 {user.grade === 'GOLD' && (
                                                                     <option value="GOLD" className="bg-white hidden">
-                                                                        🌟 GOLD (현재)
+                                                                        👑 액티브모델 (현재)
                                                                     </option>
                                                                 )}
                                                             </select>
