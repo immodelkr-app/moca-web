@@ -224,9 +224,6 @@ const HomeDashboard = () => {
                 </div>
             </div>
 
-            {/* ── 4-1-1. 모델들의 일상 (모카그램 최신 사진) ── */}
-            <MocaGramStrip onOpen={(route) => openWithSeen('cert', route)} />
-
             {/* ── 4-2. 출석체크: 출석 전엔 도장 카드, 출석 후엔 한 줄로 접힘 ── */}
             <div className="px-6 mb-8">
                 {attendanceLoading ? (
@@ -264,6 +261,9 @@ const HomeDashboard = () => {
                     </div>
                 )}
             </div>
+
+            {/* ── 4-1-1. 모델들의 일상 (모카그램 최신 사진) ── */}
+            <MocaGramStrip onOpen={(route) => openWithSeen('cert', route)} />
 
             {/* ── 4-3. 지금 모집 중 (클래스 포스터 + 캐스팅 공고) ── */}
             <NowRecruitingSection
