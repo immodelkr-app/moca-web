@@ -5,6 +5,7 @@ import { checkGoldEligibilityWithAutoUpgrade } from '../services/goldEligibility
 import { fetchMessagesList } from '../services/messageService';
 import { fetchAttendanceProgress, submitAttendanceCheck } from '../services/attendanceService';
 import { fetchNewContentFlags, markContentSeen } from '../services/newContentService';
+import { fetchDiaryAgencyCount } from '../services/diaryService';
 import ProfileEditModal from './ProfileEditModal';
 import ModelBeautyBanner from './ModelBeautyBanner';
 import TrialCampaignBanner from './TrialCampaignBanner';
@@ -15,21 +16,18 @@ import MocaLiveReplaySection from './MocaLiveReplaySection';
 import MocaGramStrip from './MocaGramStrip';
 import NowRecruitingSection from './NowRecruitingSection';
 
-const TOUR_ITEMS = [
-    { icon: 'event_note', label: '투어일지', route: '/home/diary', color: 'text-[#8B5CF6]', bgLight: 'bg-[#F3E8FF]' },
-    { icon: 'manage_accounts', label: '프로필 관리', route: '/home/smart-profile', color: 'text-[#8B5CF6]', bgLight: 'bg-[#F3E8FF]' },
-    { icon: 'calendar_month', label: '투어 캘린더', route: '/home/calendar', color: 'text-[#8B5CF6]', bgLight: 'bg-[#F3E8FF]' },
-    { icon: 'forum', label: '궁금해요(Q&A)', route: '/home/qna', color: 'text-[#8B5CF6]', bgLight: 'bg-[#F3E8FF]' },
-];
-
-const COMMUNITY_ITEMS = [
-    { icon: 'campaign', label: '모카캐스팅', route: '/home/castings', newKey: 'casting', color: 'text-[#7C3AED]', bgLight: 'bg-[#EDE9FE]' },
-    { icon: 'photo_camera', label: '모카그램', route: '/home/cert', newKey: 'cert', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
-    { icon: 'smart_display', label: '모카TV', route: '/home/tv', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
-    { icon: 'quiz', label: '모카퀴즈', route: '/home/quiz', color: 'text-[#A21CAF]', bgLight: 'bg-[#FAE8FF]' },
-    { icon: 'school', label: '모카클래스', route: '/home/class', newKey: 'class', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
+// 바로가기 (최근 30일 실사용 많은 순). 투어일지는 위에 별도 강조 카드로 노출
+const SHORTCUT_ITEMS = [
+    { icon: 'campaign', label: '모카캐스팅', route: '/home/castings', newKey: 'casting' },
+    { icon: 'school', label: '모카클래스', route: '/home/class', newKey: 'class' },
+    { icon: 'manage_accounts', label: '프로필 관리', route: '/home/smart-profile' },
+    { icon: 'calendar_month', label: '투어 캘린더', route: '/home/calendar' },
+    { icon: 'smart_display', label: '모카TV', route: '/home/tv' },
+    { icon: 'photo_camera', label: '모카그램', route: '/home/cert', newKey: 'cert' },
+    { icon: 'forum', label: '궁금해요', route: '/home/qna' },
+    { icon: 'quiz', label: '모카퀴즈', route: '/home/quiz' },
     // 신규 가입자는 GOLD로 시작하므로 당분간 숨김 (유료화 때 다시 노출)
-    // { icon: 'workspace_premium', label: '등급 신청하기', route: '/upgrade', color: 'text-[#D97706]', bgLight: 'bg-[#FEF3C7]' },
+    // { icon: 'workspace_premium', label: '등급 신청하기', route: '/upgrade' },
 ];
 
 const HomeDashboard = () => {
@@ -49,7 +47,9 @@ const HomeDashboard = () => {
     // 새 콘텐츠 N 뱃지 (최근 3일 내 + 아직 확인 안 한 경우만)
     const [showCastingGate, setShowCastingGate] = useState(false); // 모카캐스팅 GOLD 안내 팝업
     const [newFlags, setNewFlags] = useState({ class: false, cert: false, casting: false });
+    const [diaryAgencyCount, setDiaryAgencyCount] = useState(null); // 투어일지 카드: 내가 기록한 에이전시 수
     useEffect(() => {
+        fetchDiaryAgencyCount(user?.nickname).then(setDiaryAgencyCount).catch(() => { });
         fetchNewContentFlags(user?.nickname).then(setNewFlags).catch(() => { });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -271,36 +271,35 @@ const HomeDashboard = () => {
                 onOpenCasting={(route) => (isAlreadyGold ? openWithSeen('casting', route) : setShowCastingGate(true))}
             />
 
-            {/* ── 5. 모델 투어 관리 (정갈한 소프트 파스텔 카드) ── */}
+            {/* ── 5. 투어일지 강조 카드 (내 기록 수에 따라 문구 변경) ── */}
             <div className="px-6 mb-6">
-                <h3 className="text-[#1F1235] font-extrabold text-sm mb-3 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[#8B5CF6] text-[18px]">explore</span>
-                    모델 투어 관리
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                    {TOUR_ITEMS.map((item) => (
-                        <button
-                            key={item.label}
-                            onClick={() => navigate(item.route)}
-                            className="flex items-center gap-3 p-3.5 bg-white border border-[#E8E0FA] rounded-2xl shadow-2xs hover:border-[#8B5CF6]/40 active:scale-95 transition-all text-left"
-                        >
-                            <div className={`w-10 h-10 rounded-xl ${item.bgLight} flex items-center justify-center flex-shrink-0`}>
-                                <span className={`material-symbols-outlined text-[20px] ${item.color}`}>{item.icon}</span>
-                            </div>
-                            <span className="text-[#1F1235] font-bold text-xs leading-snug">{item.label}</span>
-                        </button>
-                    ))}
-                </div>
+                <button
+                    onClick={() => navigate('/home/diary')}
+                    className="w-full flex items-center gap-3 p-4 rounded-3xl bg-gradient-to-br from-[#F3E8FF] to-[#E9D5FF] border border-white/60 shadow-sm active:scale-[0.98] transition-all text-left"
+                >
+                    <div className="w-12 h-12 rounded-2xl bg-white/70 flex items-center justify-center flex-shrink-0">
+                        <span className="material-symbols-outlined text-[#7C3AED] text-[26px]">event_note</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <h3 className="text-[15px] font-black text-[#1F1235]">투어일지</h3>
+                        <p className="text-[11px] font-bold text-[#6D28D9]/80 leading-snug break-keep">
+                            에이전시 다녀오셨나요? 담당자·피드백을 1분만 기록해두세요
+                        </p>
+                        {diaryAgencyCount !== null && (
+                            <p className="text-[11px] font-black text-[#7C3AED] mt-1">
+                                {diaryAgencyCount > 0 ? `지금까지 기록한 에이전시 ${diaryAgencyCount}곳` : '첫 투어일지 써보기'}
+                            </p>
+                        )}
+                    </div>
+                    <span className="material-symbols-outlined text-[#8B5CF6] text-[20px] flex-shrink-0">chevron_right</span>
+                </button>
             </div>
 
-            {/* ── 6. 커뮤니티 & 활동 ── */}
+            {/* ── 6. 바로가기 (4열 아이콘) ── */}
             <div className="px-6 mb-6">
-                <h3 className="text-[#1F1235] font-extrabold text-sm mb-3 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[#8B5CF6] text-[18px]">diversity_3</span>
-                    커뮤니티 &amp; 활동
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                    {COMMUNITY_ITEMS.map((item, idx) => {
+                <h3 className="text-[#1F1235] font-extrabold text-sm mb-3">바로가기</h3>
+                <div className="grid grid-cols-4 gap-y-4 gap-x-2 bg-white border border-[#E8E0FA] rounded-3xl py-4 px-2">
+                    {SHORTCUT_ITEMS.map((item) => {
                         const isGradeItem = item.route === '/upgrade';
                         const missionsLeft = isGradeItem && !isAlreadyGold ? goldEligibilityRemaining : null;
                         const showMissionHint = missionsLeft !== null && missionsLeft > 0;
@@ -313,14 +312,14 @@ const HomeDashboard = () => {
                                     else if (item.newKey) openWithSeen(item.newKey, item.route);
                                     else navigate(item.route);
                                 }}
-                                className={`relative flex items-center gap-3 p-3.5 bg-white border border-[#E8E0FA] rounded-2xl shadow-2xs hover:border-[#8B5CF6]/40 active:scale-95 transition-all text-left ${COMMUNITY_ITEMS.length % 2 && idx === COMMUNITY_ITEMS.length - 1 ? 'col-span-2' : ''}`}
+                                className="flex flex-col items-center gap-1.5 active:scale-95 transition-all"
                             >
-                                {item.newKey && newFlags[item.newKey] && (item.newKey !== 'casting' || isAlreadyGold) && <NewBadge />}
-                                <div className={`w-10 h-10 rounded-xl ${item.bgLight} flex items-center justify-center flex-shrink-0`}>
-                                    <span className={`material-symbols-outlined text-[20px] ${item.color}`}>{item.icon}</span>
+                                <div className="relative w-12 h-12 rounded-2xl bg-[#F3E8FF] flex items-center justify-center">
+                                    {item.newKey && newFlags[item.newKey] && (item.newKey !== 'casting' || isAlreadyGold) && <NewBadge />}
+                                    <span className="material-symbols-outlined text-[24px] text-[#7C3AED]">{item.icon}</span>
                                 </div>
-                                <span className="text-[#1F1235] font-bold text-xs leading-snug">
-                                    {showMissionHint ? `GOLD 미션 ${missionsLeft}개 남음` : item.label}
+                                <span className="text-[#1F1235] font-bold text-[11px] leading-tight text-center break-keep">
+                                    {showMissionHint ? `미션 ${missionsLeft}개` : item.label}
                                 </span>
                             </button>
                         );

@@ -3,6 +3,14 @@ import { getUser } from './userService';
 
 export const getLocalKey = (agencyName) => `agency_memo_${agencyName}`;
 
+// 홈 투어일지 카드용: 내가 기록한 에이전시 수 (실패 시 null → 숫자 줄 숨김)
+export const fetchDiaryAgencyCount = async (nickname) => {
+    if (!isSupabaseEnabled() || !nickname) return null;
+    const { data, error } = await supabase.from('tour_diaries').select('agency_name').eq('nickname', nickname);
+    if (error) return null;
+    return new Set((data || []).map((d) => d.agency_name).filter(Boolean)).size;
+};
+
 export const fetchAllDiaries = async () => {
     const user = getUser();
     const nickname = user?.nickname || 'guest';
