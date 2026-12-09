@@ -272,6 +272,9 @@ const HomeDashboard = () => {
                 onOpenCasting={(route) => (isAlreadyGold ? openWithSeen('casting', route) : setShowCastingGate(true))}
             />
 
+            {/* ── 4-4. 모카TV 숏츠 (세로 영상만) ── */}
+            <MocaShortsStrip />
+
             {/* ── 5. 투어일지 강조 카드 (내 기록 수에 따라 문구 변경) ── */}
             <div className="px-6 mb-6">
                 <button
@@ -327,9 +330,6 @@ const HomeDashboard = () => {
                     })}
                 </div>
             </div>
-
-            {/* ── 6-0. 모카TV 숏츠 (세로 영상만) ── */}
-            <MocaShortsStrip />
 
             {/* ── 6-1. 모카TV LIVE (모카 자체 소통/교육 라이브) ── */}
             <MocaLiveBanner />
