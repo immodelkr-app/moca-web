@@ -11,7 +11,7 @@ const MocaGramStrip = ({ onOpen }) => {
             if (!mounted) return;
             const withImage = (data || []).filter((p) => parseImageUrls(p.image_url).length > 0);
             const featured = (p) => (p.is_hot || p.is_marketing_pick ? 0 : 1);
-            setPosts(withImage.sort((a, b) => featured(a) - featured(b)).slice(0, 8));
+            setPosts(withImage.sort((a, b) => featured(a) - featured(b)).slice(0, 7));
         }).catch(() => { });
         return () => { mounted = false; };
     }, []);
@@ -33,7 +33,7 @@ const MocaGramStrip = ({ onOpen }) => {
                 {posts.map((post) => (
                     <button
                         key={post.id}
-                        onClick={() => onOpen('/home/cert')}
+                        onClick={() => onOpen(`/home/cert?post=${post.id}`)}
                         className="relative flex-shrink-0 w-28 h-28 rounded-2xl overflow-hidden bg-[#EDE9FE] active:scale-95 transition-all"
                     >
                         <img

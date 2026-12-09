@@ -47,6 +47,13 @@ const CertificationFeed = () => {
         loadData();
     }, [loadData]);
 
+    // 홈 사진 줄에서 ?post=<id>로 들어오면 그 게시물 위치로 스크롤
+    useEffect(() => {
+        if (isLoading) return;
+        const postId = new URLSearchParams(window.location.search).get('post');
+        if (postId) document.getElementById(`cert-post-${postId}`)?.scrollIntoView({ block: 'start' });
+    }, [isLoading]);
+
     const handleUploadSuccess = async ({ activityType, tagLabel, caption, imageFiles, isMarketingAgreed }) => {
         const { post, error } = await createCertPost({
             userNickname: myNickname,
@@ -162,15 +169,16 @@ const CertificationFeed = () => {
                 ) : (
                     /* Posts Feed */
                     posts.map(post => (
-                        <CertificationPostCard
-                            key={post.id}
-                            post={post}
-                            myNickname={myNickname}
-                            likedPostIds={likedPostIds}
-                            onLikeChange={handleLikeChange}
-                            onDelete={handleDelete}
-                            onEdit={setEditingPost}
-                        />
+                        <div key={post.id} id={`cert-post-${post.id}`} className="scroll-mt-20">
+                            <CertificationPostCard
+                                post={post}
+                                myNickname={myNickname}
+                                likedPostIds={likedPostIds}
+                                onLikeChange={handleLikeChange}
+                                onDelete={handleDelete}
+                                onEdit={setEditingPost}
+                            />
+                        </div>
                     ))
                 )}
             </div>
