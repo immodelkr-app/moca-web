@@ -27,6 +27,7 @@ const COMMUNITY_ITEMS = [
     { icon: 'photo_camera', label: '모카그램', route: '/home/cert', newKey: 'cert', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
     { icon: 'smart_display', label: '모카TV', route: '/home/tv', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
     { icon: 'quiz', label: '모카퀴즈', route: '/home/quiz', color: 'text-[#A21CAF]', bgLight: 'bg-[#FAE8FF]' },
+    { icon: 'school', label: '모카클래스', route: '/home/class', newKey: 'class', color: 'text-[#6D28D9]', bgLight: 'bg-[#EDE9FE]' },
     // 신규 가입자는 GOLD로 시작하므로 당분간 숨김 (유료화 때 다시 노출)
     // { icon: 'workspace_premium', label: '등급 신청하기', route: '/upgrade', color: 'text-[#D97706]', bgLight: 'bg-[#FEF3C7]' },
 ];
@@ -199,75 +200,27 @@ const HomeDashboard = () => {
                 </div>
             </div>
 
-            {/* ── 4. 메인 2열 그리드 CTA 카드 (시안 목업 100% 대치) ── */}
+            {/* ── 4. 메인 바로가기: 에이전시 / 모델 프로필 (납작한 2열) ── */}
             <div className="px-6 mb-8">
-                <div className="grid grid-cols-2 gap-4">
-
-                    {/* 카드 1: 에이전시 */}
-                    <button
-                        onClick={() => navigate('/agencies')}
-                        className="flex flex-col items-center justify-start h-[200px] px-2 py-6 rounded-3xl bg-gradient-to-b from-[#F3E8FF] via-[#E9D5FF] to-[#D8B4FE] border border-white/60 shadow-sm active:scale-95 transition-all text-center group"
-                    >
-                        <div className="w-16 h-16 rounded-2xl bg-white/70 backdrop-blur-md flex items-center justify-center shadow-inner mb-4 group-hover:scale-105 transition-transform">
-                            <span className="material-symbols-outlined text-[#7C3AED] text-[34px]">folder_managed</span>
-                        </div>
-                        <h3 className="text-lg whitespace-nowrap font-black text-[#1F1235] mb-1">
-                            에이전시
-                        </h3>
-                        <p className="text-[11px] font-bold text-[#6D28D9]/80 leading-tight">
-                            광고전문<br />에이전시 확인
-                        </p>
-                    </button>
-
-                    {/* 카드 2: 모카캐스팅 */}
-                    <button
-                        onClick={handleOpenCasting}
-                        className="relative flex flex-col items-center justify-start h-[200px] px-2 py-6 rounded-3xl bg-gradient-to-b from-[#F3E8FF] via-[#E9D5FF] to-[#D8B4FE] border border-white/60 shadow-sm active:scale-95 transition-all text-center group"
-                    >
-                        {newFlags.casting && isAlreadyGold && <NewBadge />}
-                        <div className="w-16 h-16 rounded-2xl bg-white/70 backdrop-blur-md flex items-center justify-center shadow-inner mb-4 group-hover:scale-105 transition-transform">
-                            <span className="material-symbols-outlined text-[#7C3AED] text-[34px]">campaign</span>
-                        </div>
-                        <h3 className="text-lg whitespace-nowrap font-black text-[#1F1235] mb-1">
-                            모카캐스팅
-                        </h3>
-                        <p className="text-[11px] font-bold text-[#6D28D9]/80 leading-tight">
-                            모델캐스팅 공고<br />확인하기
-                        </p>
-                    </button>
-
-                </div>
-            </div>
-
-            {/* ── 4-1. 모카퀴즈 / 모카클래스 2열 카드 ── */}
-            <div className="px-6 mb-8">
-                <div className="grid grid-cols-2 gap-4">
-
-                    {/* 카드 1: 모델 프로필 (내 공개 프로필 설정) */}
-                    <button
-                        onClick={() => navigate('/home/profiles')}
-                        className="flex flex-col items-center justify-start h-[200px] px-2 py-6 rounded-3xl bg-gradient-to-b from-[#FDF4FF] via-[#F5D0FE] to-[#F0ABFC] border border-white/60 shadow-sm active:scale-95 transition-all text-center group"
-                    >
-                        <div className="w-16 h-16 rounded-2xl bg-white/70 backdrop-blur-md flex items-center justify-center shadow-inner mb-4 group-hover:scale-105 transition-transform">
-                            <span className="material-symbols-outlined text-[#A21CAF] text-[34px]">badge</span>
-                        </div>
-                        <h3 className="text-lg whitespace-nowrap font-black text-[#1F1235] mb-1">모델 프로필</h3>
-                        <p className="text-[11px] font-bold text-[#A21CAF]/80 leading-tight">모델 프로필<br />둘러보기</p>
-                    </button>
-
-                    {/* 카드 2: 모카클래스 */}
-                    <button
-                        onClick={() => openWithSeen('class', '/home/class')}
-                        className="relative flex flex-col items-center justify-start h-[200px] px-2 py-6 rounded-3xl bg-gradient-to-b from-[#EEF2FF] via-[#DDD6FE] to-[#C4B5FD] border border-white/60 shadow-sm active:scale-95 transition-all text-center group"
-                    >
-                        {newFlags.class && <NewBadge />}
-                        <div className="w-16 h-16 rounded-2xl bg-white/70 backdrop-blur-md flex items-center justify-center shadow-inner mb-4 group-hover:scale-105 transition-transform">
-                            <span className="material-symbols-outlined text-[#6D28D9] text-[34px]">school</span>
-                        </div>
-                        <h3 className="text-lg whitespace-nowrap font-black text-[#1F1235] mb-1">모카 클래스</h3>
-                        <p className="text-[11px] font-bold text-[#6D28D9]/80 leading-tight">실전 커리큘럼으로<br />배우는 모델 클래스</p>
-                    </button>
-
+                <div className="grid grid-cols-2 gap-3">
+                    {[
+                        { icon: 'folder_managed', title: '에이전시', sub: '광고전문 에이전시 확인', route: '/agencies', color: 'text-[#7C3AED]', bg: 'from-[#F3E8FF] to-[#D8B4FE]' },
+                        { icon: 'badge', title: '모델 프로필', sub: '모델 프로필 둘러보기', route: '/home/profiles', color: 'text-[#A21CAF]', bg: 'from-[#FDF4FF] to-[#F0ABFC]' },
+                    ].map((card) => (
+                        <button
+                            key={card.title}
+                            onClick={() => navigate(card.route)}
+                            className={`flex items-center gap-2.5 p-3 rounded-3xl bg-gradient-to-br ${card.bg} border border-white/60 shadow-sm active:scale-95 transition-all text-left`}
+                        >
+                            <div className="w-10 h-10 rounded-xl bg-white/70 flex items-center justify-center flex-shrink-0">
+                                <span className={`material-symbols-outlined text-[24px] ${card.color}`}>{card.icon}</span>
+                            </div>
+                            <div className="min-w-0">
+                                <h3 className="text-[15px] font-black text-[#1F1235] whitespace-nowrap">{card.title}</h3>
+                                <p className={`text-[10px] font-bold leading-tight break-keep ${card.color} opacity-80`}>{card.sub}</p>
+                            </div>
+                        </button>
+                    ))}
                 </div>
             </div>
 
@@ -347,7 +300,7 @@ const HomeDashboard = () => {
                     커뮤니티 &amp; 활동
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
-                    {COMMUNITY_ITEMS.map((item) => {
+                    {COMMUNITY_ITEMS.map((item, idx) => {
                         const isGradeItem = item.route === '/upgrade';
                         const missionsLeft = isGradeItem && !isAlreadyGold ? goldEligibilityRemaining : null;
                         const showMissionHint = missionsLeft !== null && missionsLeft > 0;
@@ -360,7 +313,7 @@ const HomeDashboard = () => {
                                     else if (item.newKey) openWithSeen(item.newKey, item.route);
                                     else navigate(item.route);
                                 }}
-                                className="relative flex items-center gap-3 p-3.5 bg-white border border-[#E8E0FA] rounded-2xl shadow-2xs hover:border-[#8B5CF6]/40 active:scale-95 transition-all text-left"
+                                className={`relative flex items-center gap-3 p-3.5 bg-white border border-[#E8E0FA] rounded-2xl shadow-2xs hover:border-[#8B5CF6]/40 active:scale-95 transition-all text-left ${COMMUNITY_ITEMS.length % 2 && idx === COMMUNITY_ITEMS.length - 1 ? 'col-span-2' : ''}`}
                             >
                                 {item.newKey && newFlags[item.newKey] && (item.newKey !== 'casting' || isAlreadyGold) && <NewBadge />}
                                 <div className={`w-10 h-10 rounded-xl ${item.bgLight} flex items-center justify-center flex-shrink-0`}>
