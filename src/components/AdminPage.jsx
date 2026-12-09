@@ -2093,10 +2093,10 @@ const AdminPage = () => {
                                                                     if (g === 'GOLD') {
                                                                         return (
                                                                             <optgroup key={g} label={`${GRADE_EMOJI[g]} ${GRADE_INFO[g]?.label || g}`} className="bg-white">
-                                                                                <option value="GOLD_1">1개월 액티브모델</option>
-                                                                                <option value="GOLD_3">3개월 액티브모델</option>
-                                                                                <option value="GOLD_6">6개월 액티브모델</option>
-                                                                                <option value="GOLD_12">12개월 액티브모델</option>
+                                                                                <option value="GOLD_1">1개월</option>
+                                                                                <option value="GOLD_3">3개월</option>
+                                                                                <option value="GOLD_6">6개월</option>
+                                                                                <option value="GOLD_12">12개월</option>
                                                                             </optgroup>
                                                                         );
                                                                     }
@@ -2108,7 +2108,7 @@ const AdminPage = () => {
                                                                 })}
                                                                 {user.grade === 'GOLD' && (
                                                                     <option value="GOLD" className="bg-white hidden">
-                                                                        👑 액티브모델 (현재)
+                                                                        👑 액티브모델
                                                                     </option>
                                                                 )}
                                                             </select>
