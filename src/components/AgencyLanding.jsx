@@ -162,6 +162,11 @@ const AgencyLanding = () => {
     useEffect(() => {
         const storedUser = getUser();
         if (storedUser) {
+            // 로그인된 채로 앱을 처음 열면(첫 화면일 때만) 랜딩 대신 바로 대시보드로
+            if (!window.history.state?.idx) {
+                navigate(storedUser.user_type === 'company' ? '/company/castings' : '/home/dashboard', { replace: true });
+                return;
+            }
             setIsLoggedIn(true);
             setUserId(storedUser.name || storedUser.nickname || '');
             setUserGrade(storedUser.grade || 'BASIC');
