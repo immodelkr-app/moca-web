@@ -7,7 +7,7 @@ import { getClassGradeBadgeClass, getClassGradeLabel } from '../utils/classGrade
 import { getUser, syncUserGrade } from '../services/userService';
 
 // D-day 계산 유틸리티
-function getDday(cls) {
+export function getDday(cls) {
     if (cls.status === 'completed') return { label: '종료', type: 'ended' };
     const now = new Date();
     let targetDate = null;

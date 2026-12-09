@@ -13,6 +13,7 @@ import MocaLiveBanner from './MocaLiveBanner';
 import GoldGateModal from './GoldGateModal';
 import MocaLiveReplaySection from './MocaLiveReplaySection';
 import MocaGramStrip from './MocaGramStrip';
+import NowRecruitingSection from './NowRecruitingSection';
 
 const TOUR_ITEMS = [
     { icon: 'event_note', label: '투어일지', route: '/home/diary', color: 'text-[#8B5CF6]', bgLight: 'bg-[#F3E8FF]' },
@@ -310,6 +311,12 @@ const HomeDashboard = () => {
                     </div>
                 )}
             </div>
+
+            {/* ── 4-3. 지금 모집 중 (클래스 포스터 + 캐스팅 공고) ── */}
+            <NowRecruitingSection
+                onOpenClass={(route) => openWithSeen('class', route)}
+                onOpenCasting={(route) => (isAlreadyGold ? openWithSeen('casting', route) : setShowCastingGate(true))}
+            />
 
             {/* ── 5. 모델 투어 관리 (정갈한 소프트 파스텔 카드) ── */}
             <div className="px-6 mb-6">
