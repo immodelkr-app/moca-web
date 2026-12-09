@@ -126,9 +126,8 @@ const HomeDashboard = () => {
     const getEncourageMessage = (p) => {
         if (!p) return '';
         if (p.remaining === 0) return '🎉 30일 달성! 곧 담당자가 원데이클래스 참석 프리패스를 발급해드려요.';
-        if (p.checkedToday) return `오늘 출석 완료! 참석 프리패스까지 D-${p.remaining}`;
-        if (p.remaining <= 5) return `참석 프리패스까지 단 ${p.remaining}일 남았어요! 오늘도 출석체크 잊지 마세요 🔥`;
-        return `출석체크만 해도 원데이클래스 참석 프리패스가 생겨요 (D-${p.remaining})`;
+        if (p.remaining <= 5) return '거의 다 왔어요! 오늘도 출석체크 잊지 마세요 🔥';
+        return '30일 출석하면 원데이클래스 참석 프리패스를 드려요';
     };
 
     // 공지 롤링 타이머 (3.5초마다 슬라이딩 전환)
@@ -274,45 +273,42 @@ const HomeDashboard = () => {
             {/* ── 4-1-1. 모델들의 일상 (모카그램 최신 사진) ── */}
             <MocaGramStrip onOpen={(route) => openWithSeen('cert', route)} />
 
-            {/* ── 4-2. 출석체크 & 참석 프리패스 진행률 ── */}
+            {/* ── 4-2. 출석체크: 출석 전엔 도장 카드, 출석 후엔 한 줄로 접힘 ── */}
             <div className="px-6 mb-8">
-                <div className="rounded-3xl bg-gradient-to-br from-[#7C3AED] to-[#4C1D95] p-5 shadow-lg shadow-violet-500/10 border border-white/10">
-                    <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-start gap-2">
-                            <span className="material-symbols-outlined text-white text-[20px] mt-0.5">local_activity</span>
-                            <div>
-                                <h3 className="text-white font-black text-sm leading-none mb-1">출첵하고 혜택받자!</h3>
-                            </div>
-                        </div>
-                        <span className="text-[10px] font-black text-white/50 flex-shrink-0">누적 {attendance?.validDays ?? 0}일</span>
+                {attendanceLoading ? (
+                    <div className="h-14 rounded-2xl bg-white/70 animate-pulse" />
+                ) : attendance?.checkedToday ? (
+                    <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border border-[#E8E0FA] text-xs font-bold text-[#1F1235]">
+                        <span className="material-symbols-outlined text-[#8B5CF6] text-[18px]">task_alt</span>
+                        {attendance.remaining === 0
+                            ? getEncourageMessage(attendance)
+                            : <>오늘 출석 완료 <span className="text-[#8B5CF6]">· {attendance.progress}/30 · 프리패스 D-{attendance.remaining}</span></>}
                     </div>
-
-                    {attendanceLoading ? (
-                        <div className="h-[72px] rounded-2xl bg-white/10 animate-pulse" />
-                    ) : (
-                        <>
-                            <p className="text-white/80 text-[11px] font-bold mb-3 leading-relaxed">
-                                {getEncourageMessage(attendance)}
-                            </p>
-                            <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden mb-3">
-                                <div
-                                    className="h-full bg-[#C4B5FD] rounded-full transition-all duration-500"
-                                    style={{ width: `${Math.min(100, ((attendance?.progress || 0) / 30) * 100)}%` }}
-                                />
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <span className="text-white text-xs font-black">{attendance?.progress ?? 0}/30일 · D-{attendance?.remaining ?? 30}</span>
-                                <button
-                                    onClick={handleAttendanceCheck}
-                                    disabled={checkingIn || attendance?.checkedToday}
-                                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all active:scale-95 ${attendance?.checkedToday ? 'bg-white/10 text-white/50' : 'bg-white text-[#6D28D9]'}`}
-                                >
-                                    {attendance?.checkedToday ? '오늘 출석완료 ✓' : (checkingIn ? '처리 중...' : '출석체크')}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </div>
+                ) : (
+                    <div className="rounded-3xl bg-white border border-[#E8E0FA] p-4 shadow-sm">
+                        <div className="flex items-center gap-1.5 mb-3">
+                            <span className="material-symbols-outlined text-[#8B5CF6] text-[18px]">local_activity</span>
+                            <h3 className="text-[#1F1235] font-black text-sm">
+                                출석 {attendance?.progress ?? 0}일째 <span className="text-[#8B5CF6]">· {attendance?.remaining === 0 ? '30일 달성 🎉' : `프리패스까지 ${attendance?.remaining ?? 30}일`}</span>
+                            </h3>
+                        </div>
+                        <div className="grid gap-1.5 mb-3 max-w-sm" style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}>
+                            {Array.from({ length: 30 }, (_, i) => (
+                                <span key={i} className={`aspect-square rounded-full ${i < (attendance?.progress ?? 0) ? 'bg-[#8B5CF6]' : 'bg-[#EDE9FE]'}`} />
+                            ))}
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                            <p className="text-[11px] font-bold text-[#6B5B8C] leading-snug">{getEncourageMessage(attendance)}</p>
+                            <button
+                                onClick={handleAttendanceCheck}
+                                disabled={checkingIn}
+                                className="flex-shrink-0 px-4 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-black active:scale-95 transition-all disabled:opacity-60"
+                            >
+                                {checkingIn ? '처리 중...' : '오늘 출석하기'}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* ── 5. 모델 투어 관리 (정갈한 소프트 파스텔 카드) ── */}
