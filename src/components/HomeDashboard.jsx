@@ -15,6 +15,7 @@ import GoldGateModal from './GoldGateModal';
 import MocaLiveReplaySection from './MocaLiveReplaySection';
 import MocaGramStrip from './MocaGramStrip';
 import NowRecruitingSection from './NowRecruitingSection';
+import MocaShortsStrip from './MocaShortsStrip';
 
 // 바로가기 (최근 30일 실사용 많은 순). 투어일지는 위에 별도 강조 카드로 노출
 const SHORTCUT_ITEMS = [
@@ -326,6 +327,9 @@ const HomeDashboard = () => {
                     })}
                 </div>
             </div>
+
+            {/* ── 6-0. 모카TV 숏츠 (세로 영상만) ── */}
+            <MocaShortsStrip />
 
             {/* ── 6-1. 모카TV LIVE (모카 자체 소통/교육 라이브) ── */}
             <MocaLiveBanner />

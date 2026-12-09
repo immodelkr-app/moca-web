@@ -41,6 +41,10 @@ const KimDaepyoTV = () => {
 
             setVideos(collage);
             setLoading(false);
+
+            // 홈 숏츠에서 ?v=<id>로 들어오면 그 영상 재생 창을 바로 연다
+            const target = collage.find(v => v.id === new URLSearchParams(window.location.search).get('v'));
+            if (target && !(target.isFeatured && !target.embedUrl)) setSelectedVideo(target);
         };
         loadAll();
     }, []);
