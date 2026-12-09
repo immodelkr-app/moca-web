@@ -24,7 +24,8 @@ const CertificationFeed = () => {
     const [posts, setPosts] = useState([]);
     const [likedPostIds, setLikedPostIds] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [showUploadModal, setShowUploadModal] = useState(false);
+    // 홈 '내 일상 올리기'에서 ?upload=1로 들어오면 업로드 창을 바로 연다
+    const [showUploadModal, setShowUploadModal] = useState(() => new URLSearchParams(window.location.search).get('upload') === '1');
     const [editingPost, setEditingPost] = useState(null);
     const [isRefreshing, setIsRefreshing] = useState(false);
 

@@ -188,7 +188,7 @@ export const parseImageUrls = (imageUrlField) => {
 // ─────────────────────────────────────────────
 //  게시물 (Posts)
 // ─────────────────────────────────────────────
-export const fetchCertPosts = async (activityType = null) => {
+export const fetchCertPosts = async (activityType = null, limit = null) => {
     if (isSupabaseEnabled()) {
         let query = supabase
             .from('certification_posts')
@@ -198,6 +198,7 @@ export const fetchCertPosts = async (activityType = null) => {
         if (activityType && activityType !== '전체') {
             query = query.eq('activity_type', activityType);
         }
+        if (limit) query = query.limit(limit);
 
         const { data, error } = await query;
         if (!error && data) return data;
@@ -210,7 +211,8 @@ export const fetchCertPosts = async (activityType = null) => {
     if (activityType && activityType !== '전체') {
         posts = posts.filter(p => p.activity_type === activityType);
     }
-    return posts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    posts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return limit ? posts.slice(0, limit) : posts;
 };
 
 export const createCertPost = async ({ userNickname, activityType, tagLabel, caption, imageFiles, isMarketingAgreed }) => {

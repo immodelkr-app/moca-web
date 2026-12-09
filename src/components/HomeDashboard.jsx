@@ -12,6 +12,7 @@ import LiveStreamBanner from './LiveStreamBanner';
 import MocaLiveBanner from './MocaLiveBanner';
 import GoldGateModal from './GoldGateModal';
 import MocaLiveReplaySection from './MocaLiveReplaySection';
+import MocaGramStrip from './MocaGramStrip';
 
 const TOUR_ITEMS = [
     { icon: 'event_note', label: '투어일지', route: '/home/diary', color: 'text-[#8B5CF6]', bgLight: 'bg-[#F3E8FF]' },
@@ -269,6 +270,9 @@ const HomeDashboard = () => {
 
                 </div>
             </div>
+
+            {/* ── 4-1-1. 모델들의 일상 (모카그램 최신 사진) ── */}
+            <MocaGramStrip onOpen={(route) => openWithSeen('cert', route)} />
 
             {/* ── 4-2. 출석체크 & 참석 프리패스 진행률 ── */}
             <div className="px-6 mb-8">
