@@ -17,7 +17,8 @@ const SOLAPI_SENDER     = "01055439674"; // 인증된 발신번호 (고정)
 //  - 관리자 알림(admin_notify)은 수신자를 서버가 관리자 번호로 고정하고 길이·시간당 횟수를 제한하며,
 //  - 그 밖의 모든 발송(문자/알림톡/친구톡)은 관리자 키(adminKey)를 서버에서 확인한 뒤에만 보낸다.
 // shortcut: 관리자 키가 클라이언트 번들(VITE_ADMIN_PASSWORD)에 들어 있어 비밀이 아님, 진짜 관리자 로그인(서버 세션)으로 교체할 때까지의 임시 방어.
-const ADMIN_NOTIFY_PHONE = "01090424521";
+const ADMIN_NOTIFY_PHONE = "01055439674";
+const LEGACY_ADMIN_PHONE = "01090424521"; // 구버전 앱이 sms로 보내던 관리자 번호 — 받아서 새 번호로 보낸다
 const ADMIN_NOTIFY_MAX_LEN = 300;
 const ADMIN_NOTIFY_MAX_PER_HOUR = 60;
 const WELCOME_TEMPLATE_ID = "KA01TP261209031001437CFINDlkl1QR"; // 회원가입 완료 안내 (2026-12 승인)
@@ -157,7 +158,7 @@ serve(async (req) => {
         // 구버전 앱(관리자 키 없이 notifyAdmin을 sms로 보내던 클라이언트) 호환:
         // 수신자가 관리자 번호 하나뿐인 sms는 관리자 알림으로 취급한다.
         const onlyAdminPhone = Array.isArray(payload.phoneNumbers) && payload.phoneNumbers.length === 1
-            && String(payload.phoneNumbers[0]).replace(/\D/g, '') === ADMIN_NOTIFY_PHONE;
+            && [ADMIN_NOTIFY_PHONE, LEGACY_ADMIN_PHONE].includes(String(payload.phoneNumbers[0]).replace(/\D/g, ''));
         if (type === 'sms' && onlyAdminPhone && !payload.adminKey) type = 'admin_notify';
 
         if (type === 'admin_notify') {
