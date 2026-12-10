@@ -7,7 +7,7 @@
 import { supabase, isSupabaseEnabled } from './supabaseClient';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { syncUserWithCore, updateGradeInCore } from '../lib/imCoreAuth';
-import { notifyAdmin } from './solapiService';
+import { notifyAdmin, sendSignupWelcome } from './solapiService';
 import { USER_COLS_SAFE, CONTACT_COLS } from './userColumns';
 import { shrinkImage } from './certificationService';
 export { syncUserWithCore };
@@ -115,6 +115,7 @@ export const saveUserToSupabase = async (userData) => {
 
     if (!error && data) {
         notifyAdmin(`[모카] 신규 회원가입: ${userData.name || userData.nickname || '이름없음'} (${userData.phone || '연락처없음'})`);
+        sendSignupWelcome(data.id); // 업체 계정은 서버에서 제외
     }
 
     // 업체 계정은 등급 개념이 없는 별도 계정 유형이므로 im-core-auth(아임모델공화국) SSO 동기화 대상에서 제외
@@ -285,6 +286,7 @@ export const completeSocialProfile = async ({ name, phone, address, address_deta
     const { data: { session } } = await supabase.auth.getSession();
     if (session) await requestMocaSessionToken({ accessToken: session.access_token });
     notifyAdmin(`[모카] 신규 회원가입(구글): ${name} (${phone})`);
+    sendSignupWelcome(user.id);
     try {
         const syncResult = await syncUserWithCore({ phoneNumber: phone, localUserId: user.id, name });
         if (syncResult?.success && syncResult?.masterUserId) {

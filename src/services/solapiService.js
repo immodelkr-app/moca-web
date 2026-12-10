@@ -68,6 +68,19 @@ export const notifyAdmin = async (message) => {
 };
 
 /**
+ * 가입 환영 알림톡 (best-effort). 수신자·내용은 서버가 userId로 DB에서 정하고 1회만 보낸다.
+ * @param {string} userId - public.users.id
+ */
+export const sendSignupWelcome = async (userId) => {
+    try {
+        const { data, error } = await supabase.functions.invoke('aligo-send', { body: { type: 'signup_welcome', userId } });
+        if (error || !data?.success) throw error || new Error(data?.error || '발송 실패');
+    } catch (err) {
+        console.warn('[solapiService] 가입 환영 알림톡 실패:', err.message);
+    }
+};
+
+/**
  * 솔라피 일반 SMS 단체 발송
  * @param {string[]} phoneNumbers - 수신할 전화번호 배열
  * @param {string} message - 발송할 메시지 본문

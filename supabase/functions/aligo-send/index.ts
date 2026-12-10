@@ -20,7 +20,9 @@ const SOLAPI_SENDER     = "01055439674"; // 인증된 발신번호 (고정)
 const ADMIN_NOTIFY_PHONE = "01090424521";
 const ADMIN_NOTIFY_MAX_LEN = 300;
 const ADMIN_NOTIFY_MAX_PER_HOUR = 60;
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const WELCOME_TEMPLATE_ID = "KA01TP261209031001437CFINDlkl1QR"; // 회원가입 완료 안내 (2026-12 승인)
+const WELCOME_PF_ID = "KA01PF260309085923456gdN56tP4xVG";
+const SUPABASE_URL =Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 const dbCall = (path: string, init: RequestInit = {}) =>
@@ -163,6 +165,32 @@ serve(async (req) => {
             if (!text) return denied('메시지 내용이 없습니다.');
             if (!(await takeAdminNotifySlot())) return denied('관리자 알림 발송 한도를 초과했습니다.');
             return await sendMany([{ to: ADMIN_NOTIFY_PHONE, from: SOLAPI_SENDER, text }], '관리자 알림');
+        }
+
+        if (type === 'signup_welcome') {
+            // 수신자·본문을 서버가 DB에서 정한다: 최근 24시간 내 가입한 모델 본인에게 1회만 (welcome_sent_at 원자적 선점)
+            const userId = String(payload.userId ?? '');
+            if (!/^[0-9a-f-]{36}$/i.test(userId)) return denied('잘못된 요청입니다.');
+            const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+            const r = await dbCall(
+                `users?id=eq.${userId}&user_type=eq.model&welcome_sent_at=is.null&phone=not.is.null&created_at=gte.${since}&select=name,nickname,phone,created_at`,
+                { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ welcome_sent_at: new Date().toISOString() }) },
+            );
+            const u = r.ok ? (await r.json())[0] : null;
+            if (!u?.phone) return denied('발송 대상이 아닙니다.');
+            return await sendMany([{
+                to: u.phone.replace(/\D/g, ''),
+                from: SOLAPI_SENDER,
+                kakaoOptions: {
+                    pfId: WELCOME_PF_ID,
+                    templateId: WELCOME_TEMPLATE_ID,
+                    variables: {
+                        '#{이름}': u.name || u.nickname || '회원',
+                        '#{가입일}': new Date(u.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }),
+                        '#{닉네임}': u.nickname || '-',
+                    },
+                },
+            }], '가입 환영 알림톡');
         }
 
         if (!(await isAdminKey(payload.adminKey))) {
