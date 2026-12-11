@@ -78,8 +78,22 @@ async function handleOne(msg, key) {
 }
 
 export default async function handler(req, res) {
-    if (req.method !== 'POST') return res.status(405).setHeader('Allow', 'POST').json({ error: 'POST only' });
     const key = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.query?.key || '';
+
+    // REST 방식(MCP를 못 쓰는 비서용, 피클 등): GET /api/agent/status?days=N → vercel.json이 여기로 ?rest=status 로 보냄
+    if (req.query?.rest === 'status') {
+        if (req.method !== 'GET') return res.status(405).setHeader('Allow', 'GET').json({ error: 'GET only' });
+        if (key.length < 32) return res.status(401).json({ error: 'AI 비서 전용 키가 필요합니다.' });
+        try {
+            return res.status(200).json(await callTool('get_moca_status', { days: req.query.days }, key));
+        } catch (e) {
+            return e.unauthorized
+                ? res.status(403).json({ error: '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' })
+                : res.status(502).json({ error: `조회 실패: ${e.message}` });
+        }
+    }
+
+    if (req.method !== 'POST') return res.status(405).setHeader('Allow', 'POST').json({ error: 'POST only' });
     if (key.length < 32) return res.status(401).json(fail(null, -32001, 'AI 비서 전용 키가 필요합니다.'));
 
     const body = req.body;
