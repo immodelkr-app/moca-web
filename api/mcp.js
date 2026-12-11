@@ -29,10 +29,22 @@ const TOOLS = [
         },
         annotations: { readOnlyHint: true },
     },
+    {
+        name: 'get_moca_classes',
+        title: '모카 클래스 조회',
+        description:
+            '모카 클래스 목록을 조회합니다. 모집중(active) 먼저, 그다음 최근 수정순. status는 active(모집중)/completed(종료) 두 가지뿐입니다(숨김 상태 없음). ' +
+            'apply_url은 회원에게 공유할 신청 링크, updated_at으로 새로 등록·수정된 클래스를 알 수 있습니다. 시간은 UTC입니다.',
+        inputSchema: {
+            type: 'object',
+            properties: { limit: { type: 'integer', minimum: 1, maximum: 50, description: '가져올 개수 (기본 20)' } },
+        },
+        annotations: { readOnlyHint: true },
+    },
 ];
 
 // REST 주소(/api/agent/<이름>) → 도구 이름
-const REST = { status: 'get_moca_status', announcements: 'get_moca_announcements' };
+const REST = { status: 'get_moca_status', announcements: 'get_moca_announcements', classes: 'get_moca_classes' };
 
 const rpc = async (fn, args) => {
     const url = process.env.VITE_SUPABASE_URL, key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -54,6 +66,10 @@ async function callTool(name, args, key) {
     if (name === 'get_moca_status') {
         const days = Math.min(Math.max(parseInt(args?.days, 10) || 1, 1), 30);
         return rpc('agent_status', { p_key: key, p_days: days });
+    }
+    if (name === 'get_moca_classes') {
+        const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 20, 1), 50);
+        return rpc('agent_classes', { p_key: key, p_limit: limit });
     }
     if (name === 'get_moca_announcements') {
         const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 10, 1), 50);
