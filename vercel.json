@@ -12,7 +12,7 @@
     ],
     "routes": [
         {
-            "src": "/api/agent/(status|announcements|classes)",
+            "src": "/api/agent/(status|announcements|classes|announcement-draft|confirm)",
             "dest": "/api/mcp?rest=$1"
         },
         {

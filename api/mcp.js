@@ -41,10 +41,43 @@ const TOOLS = [
         },
         annotations: { readOnlyHint: true },
     },
+    {
+        name: 'draft_moca_announcement',
+        title: '모카 공지 초안 만들기',
+        description:
+            '모카 앱 공지 초안을 만듭니다. 이 단계에서는 등록되지 않습니다. 돌려받은 preview를 사용자에게 그대로 보여주고 ' +
+            '"이대로 등록할까요?" 확인을 받은 뒤에만 confirm_moca_action을 호출하세요. 초안은 30분 뒤 만료됩니다. 푸시는 나가지 않습니다.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                title: { type: 'string', maxLength: 100, description: '공지 제목' },
+                content: { type: 'string', maxLength: 5000, description: '공지 본문' },
+                link_url: { type: 'string', description: '선택: 공지에 붙일 링크 (https://만)' },
+            },
+            required: ['title', 'content'],
+        },
+    },
+    {
+        name: 'confirm_moca_action',
+        title: '초안 확정 (실제 등록)',
+        description: '사용자가 미리보기를 보고 명시적으로 승인한 초안만 확정합니다. 사용자 확인 없이 호출하지 마세요. 확정하면 앱 공지에 바로 올라갑니다.',
+        inputSchema: {
+            type: 'object',
+            properties: { action_id: { type: 'string', description: 'draft_moca_announcement가 돌려준 action_id' } },
+            required: ['action_id'],
+        },
+        annotations: { destructiveHint: true },
+    },
 ];
 
-// REST 주소(/api/agent/<이름>) → 도구 이름
-const REST = { status: 'get_moca_status', announcements: 'get_moca_announcements', classes: 'get_moca_classes' };
+// REST 주소(/api/agent/<이름>) → [메서드, 도구 이름]
+const REST = {
+    status: ['GET', 'get_moca_status'],
+    announcements: ['GET', 'get_moca_announcements'],
+    classes: ['GET', 'get_moca_classes'],
+    'announcement-draft': ['POST', 'draft_moca_announcement'],
+    confirm: ['POST', 'confirm_moca_action'],
+};
 
 const rpc = async (fn, args) => {
     const url = process.env.VITE_SUPABASE_URL, key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -57,6 +90,7 @@ const rpc = async (fn, args) => {
     if (!r.ok) {
         const e = new Error(body?.message || `rpc ${fn} 실패(${r.status})`);
         e.unauthorized = body?.code === '42501';
+        e.badInput = body?.code === '22023' || body?.code === '22P02'; // 입력 검증 실패 / 잘못된 uuid
         throw e;
     }
     return body;
@@ -75,6 +109,14 @@ async function callTool(name, args, key) {
         const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 10, 1), 50);
         return rpc('agent_announcements', { p_key: key, p_limit: limit });
     }
+    if (name === 'draft_moca_announcement') {
+        return rpc('agent_announcement_draft', {
+            p_key: key, p_title: args?.title ?? '', p_content: args?.content ?? '', p_link_url: args?.link_url ?? null,
+        });
+    }
+    if (name === 'confirm_moca_action') {
+        return rpc('agent_confirm_action', { p_key: key, p_action_id: String(args?.action_id ?? '') });
+    }
     throw Object.assign(new Error(`알 수 없는 도구: ${name}`), { badTool: true });
 }
 
@@ -89,8 +131,8 @@ async function handleOne(msg, key) {
             return ok(id, {
                 protocolVersion: params?.protocolVersion || PROTOCOL,
                 capabilities: { tools: {} },
-                serverInfo: { name: 'moca-admin', version: '1.0.0' },
-                instructions: '모카(모델 커뮤니티 앱) 운영 현황 조회용 도구입니다.',
+                serverInfo: { name: 'moca-admin', version: '1.1.0' },
+                instructions: '모카(모델 커뮤니티 앱) 운영 도구입니다. 등록 같은 쓰기 작업은 초안을 만든 뒤 사용자의 명시적 승인을 받고서만 confirm_moca_action으로 확정하세요.',
             });
         case 'ping':
             return ok(id, {});
@@ -102,7 +144,7 @@ async function handleOne(msg, key) {
                 return ok(id, { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data });
             } catch (e) {
                 if (e.badTool) return fail(id, -32602, e.message);
-                const text = e.unauthorized ? '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' : `조회 실패: ${e.message}`;
+                const text = e.unauthorized ? '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' : `실패: ${e.message}`;
                 return ok(id, { content: [{ type: 'text', text }], isError: true });
             }
         default:
@@ -113,18 +155,17 @@ async function handleOne(msg, key) {
 export default async function handler(req, res) {
     const key = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.query?.key || '';
 
-    // REST 방식(MCP를 못 쓰는 비서용, 피클 등): GET /api/agent/<이름>?... → vercel.json이 여기로 ?rest=<이름> 으로 보냄
-    const restTool = REST[req.query?.rest];
+    // REST 방식(MCP를 못 쓰는 비서용, 피클 등): /api/agent/<이름> → vercel.json이 여기로 ?rest=<이름> 으로 보냄
     if (req.query?.rest) {
-        if (!restTool) return res.status(404).json({ error: '없는 주소입니다.' });
-        if (req.method !== 'GET') return res.status(405).setHeader('Allow', 'GET').json({ error: 'GET only' });
+        const [method, tool] = REST[req.query.rest] || [];
+        if (!tool) return res.status(404).json({ error: '없는 주소입니다.' });
+        if (req.method !== method) return res.status(405).setHeader('Allow', method).json({ error: `${method} only` });
         if (key.length < 32) return res.status(401).json({ error: 'AI 비서 전용 키가 필요합니다.' });
         try {
-            return res.status(200).json(await callTool(restTool, req.query, key));
+            return res.status(200).json(await callTool(tool, method === 'GET' ? req.query : req.body, key));
         } catch (e) {
-            return e.unauthorized
-                ? res.status(403).json({ error: '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' })
-                : res.status(502).json({ error: `조회 실패: ${e.message}` });
+            if (e.unauthorized) return res.status(403).json({ error: '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' });
+            return res.status(e.badInput ? 400 : 502).json({ error: e.message });
         }
     }
 
