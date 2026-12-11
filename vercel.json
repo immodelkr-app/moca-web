@@ -12,8 +12,8 @@
     ],
     "routes": [
         {
-            "src": "/api/agent/status",
-            "dest": "/api/mcp?rest=status"
+            "src": "/api/agent/(status|announcements)",
+            "dest": "/api/mcp?rest=$1"
         },
         {
             "src": "/api/(.*)",

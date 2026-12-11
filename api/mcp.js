@@ -19,7 +19,20 @@ const TOOLS = [
         },
         annotations: { readOnlyHint: true },
     },
+    {
+        name: 'get_moca_announcements',
+        title: '모카 공지 조회',
+        description: '모카 앱 공지(김대표 메시지)를 최신순으로 조회합니다. app_link는 회원에게 공유할 수 있는 앱 공지 주소입니다.',
+        inputSchema: {
+            type: 'object',
+            properties: { limit: { type: 'integer', minimum: 1, maximum: 50, description: '가져올 개수 (기본 10)' } },
+        },
+        annotations: { readOnlyHint: true },
+    },
 ];
+
+// REST 주소(/api/agent/<이름>) → 도구 이름
+const REST = { status: 'get_moca_status', announcements: 'get_moca_announcements' };
 
 const rpc = async (fn, args) => {
     const url = process.env.VITE_SUPABASE_URL, key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -41,6 +54,10 @@ async function callTool(name, args, key) {
     if (name === 'get_moca_status') {
         const days = Math.min(Math.max(parseInt(args?.days, 10) || 1, 1), 30);
         return rpc('agent_status', { p_key: key, p_days: days });
+    }
+    if (name === 'get_moca_announcements') {
+        const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 10, 1), 50);
+        return rpc('agent_announcements', { p_key: key, p_limit: limit });
     }
     throw Object.assign(new Error(`알 수 없는 도구: ${name}`), { badTool: true });
 }
@@ -80,12 +97,14 @@ async function handleOne(msg, key) {
 export default async function handler(req, res) {
     const key = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.query?.key || '';
 
-    // REST 방식(MCP를 못 쓰는 비서용, 피클 등): GET /api/agent/status?days=N → vercel.json이 여기로 ?rest=status 로 보냄
-    if (req.query?.rest === 'status') {
+    // REST 방식(MCP를 못 쓰는 비서용, 피클 등): GET /api/agent/<이름>?... → vercel.json이 여기로 ?rest=<이름> 으로 보냄
+    const restTool = REST[req.query?.rest];
+    if (req.query?.rest) {
+        if (!restTool) return res.status(404).json({ error: '없는 주소입니다.' });
         if (req.method !== 'GET') return res.status(405).setHeader('Allow', 'GET').json({ error: 'GET only' });
         if (key.length < 32) return res.status(401).json({ error: 'AI 비서 전용 키가 필요합니다.' });
         try {
-            return res.status(200).json(await callTool('get_moca_status', { days: req.query.days }, key));
+            return res.status(200).json(await callTool(restTool, req.query, key));
         } catch (e) {
             return e.unauthorized
                 ? res.status(403).json({ error: '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' })
