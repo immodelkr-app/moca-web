@@ -1,0 +1,90 @@
+// 모카 어드민 MCP 서버 (AI 비서 Muse 등 커스텀 커넥터용). Streamable HTTP, 상태 없음, JSON 응답.
+// 인증: AI 비서 전용 키 (Authorization: Bearer <키>, 헤더를 못 넣는 커넥터는 ?key=<키>).
+//   키 검증·권한(scope)·끄기는 전부 DB(agent_keys, _agent_assert)가 한다 -> 여기서는 키를 전달만 함.
+//   shortcut: ?key= 방식은 주소에 키가 남아 서버 로그에 찍힐 수 있음, 커넥터가 헤더를 지원하면 헤더로 바꿀 것.
+// 1단계: 현황 보기(읽기 전용). 승인·공유 도구는 다음 단계에서 추가.
+
+const PROTOCOL = '2025-06-18';
+
+const TOOLS = [
+    {
+        name: 'get_moca_status',
+        title: '모카 운영 현황',
+        description:
+            '모카 어드민 현황을 조회합니다: 가입자, 클래스 신청자, 등급 신청, 캐스팅 등록. ' +
+            '대기 중(pending)인 클래스 신청·등급 신청은 기간과 상관없이 모두 포함됩니다. 전화번호는 뒷 4자리만 보입니다. 시간은 UTC입니다(한국시간 = +9시간).',
+        inputSchema: {
+            type: 'object',
+            properties: { days: { type: 'integer', minimum: 1, maximum: 30, description: '오늘 포함 최근 며칠 (기본 1 = 오늘)' } },
+        },
+        annotations: { readOnlyHint: true },
+    },
+];
+
+const rpc = async (fn, args) => {
+    const url = process.env.VITE_SUPABASE_URL, key = process.env.VITE_SUPABASE_ANON_KEY;
+    const r = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+    });
+    const body = await r.json().catch(() => null);
+    if (!r.ok) {
+        const e = new Error(body?.message || `rpc ${fn} 실패(${r.status})`);
+        e.unauthorized = body?.code === '42501';
+        throw e;
+    }
+    return body;
+};
+
+async function callTool(name, args, key) {
+    if (name === 'get_moca_status') {
+        const days = Math.min(Math.max(parseInt(args?.days, 10) || 1, 1), 30);
+        return rpc('agent_status', { p_key: key, p_days: days });
+    }
+    throw Object.assign(new Error(`알 수 없는 도구: ${name}`), { badTool: true });
+}
+
+const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
+const fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+
+async function handleOne(msg, key) {
+    const { id, method, params } = msg || {};
+    if (id === undefined || id === null) return null; // 알림(notifications/*)은 응답 없음
+    switch (method) {
+        case 'initialize':
+            return ok(id, {
+                protocolVersion: params?.protocolVersion || PROTOCOL,
+                capabilities: { tools: {} },
+                serverInfo: { name: 'moca-admin', version: '1.0.0' },
+                instructions: '모카(모델 커뮤니티 앱) 운영 현황 조회용 도구입니다.',
+            });
+        case 'ping':
+            return ok(id, {});
+        case 'tools/list':
+            return ok(id, { tools: TOOLS });
+        case 'tools/call':
+            try {
+                const data = await callTool(params?.name, params?.arguments, key);
+                return ok(id, { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data });
+            } catch (e) {
+                if (e.badTool) return fail(id, -32602, e.message);
+                const text = e.unauthorized ? '키가 없거나 꺼졌거나 이 기능 권한이 없습니다.' : `조회 실패: ${e.message}`;
+                return ok(id, { content: [{ type: 'text', text }], isError: true });
+            }
+        default:
+            return fail(id, -32601, `지원하지 않는 메서드: ${method}`);
+    }
+}
+
+export default async function handler(req, res) {
+    if (req.method !== 'POST') return res.status(405).setHeader('Allow', 'POST').json({ error: 'POST only' });
+    const key = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.query?.key || '';
+    if (key.length < 32) return res.status(401).json(fail(null, -32001, 'AI 비서 전용 키가 필요합니다.'));
+
+    const body = req.body;
+    const batch = Array.isArray(body);
+    const replies = (await Promise.all((batch ? body : [body]).map((m) => handleOne(m, key)))).filter(Boolean);
+    if (!replies.length) return res.status(202).end();
+    return res.status(200).json(batch ? replies : replies[0]);
+}
