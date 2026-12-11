@@ -17,11 +17,11 @@
         },
         {
             "src": "/s/class/([^/?]+)",
-            "dest": "/api/class-og?id=$1"
+            "dest": "/api/og?type=class&id=$1"
         },
         {
             "src": "/s/casting/([^/?]+)",
-            "dest": "/api/casting-og?id=$1"
+            "dest": "/api/og?type=casting&id=$1"
         },
         {
             "handle": "filesystem"
