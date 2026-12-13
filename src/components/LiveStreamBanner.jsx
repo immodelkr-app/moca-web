@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { openModelBeautyLive } from '../hooks/useModelBeautyDeepLink';
 import { fetchModelBeautyLiveStreams } from '../services/liveStreamService';
 import { useCountdownLabel } from '../hooks/useCountdownLabel';
@@ -56,6 +57,15 @@ const LiveStreamBanner = () => {
         });
         return () => { mounted = false; };
     }, []);
+
+    // 라이브 알림 푸시(?openMbLive=1)로 들어오면 진행 중인 방송을 바로 연다. 한 번 열면 파라미터를 지워 뒤로가기 시 재실행 방지.
+    const location = useLocation();
+    const navigate = useNavigate();
+    useEffect(() => {
+        if (loading || !new URLSearchParams(location.search).has('openMbLive')) return;
+        navigate(location.pathname, { replace: true });
+        if (streams[0]) openModelBeautyLive(streams[0].id);
+    }, [loading, location.search]);
 
     if (loading || (streams.length === 0 && upcoming.length === 0)) return null;
 

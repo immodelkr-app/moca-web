@@ -2729,7 +2729,7 @@ const AdminPage = () => {
                             update: { title: '🆕 모두의 캐스팅 모카 업데이트!', body: '새 버전이 출시되었습니다. 구글플레이에서 업데이트 후 이용해주세요!', route: 'https://play.google.com/store/apps/details?id=com.immodel.mocapp' },
                             trial: { title: '🎁 새 체험단이 떴어요!', body: '모델뷰티에서 체험단 모집이 시작됐어요. 지금 확인하고 신청해보세요!', route: '/home/dashboard' },
                             casting: { title: '📢 모카캐스팅 NEW 캐스팅 업데이트!', body: '모카캐스팅에 새로운 캐스팅 정보가 올라왔어요. 지금 바로 확인해보세요!', route: '/home/castings' },
-                            live: { title: '🔴 지금 라이브 방송 중!', body: '모델뷰티에서 라이브방송이 시작됐어요. 지금 바로 시청해보세요!', route: '/home/dashboard' },
+                            live: { title: '🔴 지금 라이브 방송 중!', body: '모델뷰티에서 라이브방송이 시작됐어요. 지금 바로 시청해보세요!', route: '/home/dashboard?openMbLive=1' },
                         };
                         if (presets[preset]) setPushForm(presets[preset]);
                     };
