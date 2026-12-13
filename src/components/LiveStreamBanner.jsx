@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { openModelBeautyWithLogin } from '../hooks/useModelBeautyDeepLink';
+import { openModelBeautyLive } from '../hooks/useModelBeautyDeepLink';
 import { fetchModelBeautyLiveStreams } from '../services/liveStreamService';
 import { useCountdownLabel } from '../hooks/useCountdownLabel';
 
@@ -75,7 +75,7 @@ const LiveStreamBanner = () => {
                         {streams.slice(0, 2).map((s) => (
                             <button
                                 key={s.id}
-                                onClick={() => openModelBeautyWithLogin(`/live/${s.id}`)}
+                                onClick={() => openModelBeautyLive(s.id)}
                                 className="relative w-full aspect-video rounded-3xl overflow-hidden shadow-md active:scale-[0.98] transition-all text-left bg-gradient-to-br from-gray-800 to-gray-900"
                             >
                                 {s.coverImageUrl && (
@@ -116,7 +116,7 @@ const LiveStreamBanner = () => {
 
                     <div className="flex flex-col gap-3">
                         {upcoming.slice(0, 2).map((s) => (
-                            <UpcomingModelBeautyCard key={s.id} stream={s} onOpen={() => openModelBeautyWithLogin(`/live/${s.id}`)} />
+                            <UpcomingModelBeautyCard key={s.id} stream={s} onOpen={() => openModelBeautyLive(s.id)} />
                         ))}
                     </div>
                 </div>

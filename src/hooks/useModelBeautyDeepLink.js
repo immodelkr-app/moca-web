@@ -72,7 +72,7 @@ export const MODELBEAUTY_WEB_URL = MODELBEAUTY_WEB;
  * 서버에서 60초짜리 티켓 URL을 받아 이동하며, 토큰이 없거나 실패하면 티켓 없이 일반 주소로 연다
  * (그 경우 모델뷰티에서 직접 로그인). 반환값은 이동한 URL.
  */
-export const openModelBeautyWithLogin = async (path = '/') => {
+const getModelBeautyLoginUrl = async (path) => {
     let url = `${MODELBEAUTY_WEB}${path}`;
     try {
         const token = localStorage.getItem(MOCA_SESSION_TOKEN_KEY);
@@ -85,8 +85,43 @@ export const openModelBeautyWithLogin = async (path = '/') => {
             if (j?.url) url = j.url;
         }
     } catch (e) { /* 일반 주소로 진행 */ }
+    return url;
+};
+
+export const openModelBeautyWithLogin = async (path = '/') => {
+    const url = await getModelBeautyLoginUrl(path);
     // 앱에서는 크롬 커스텀 탭(앱 안 느낌, 결제 앱 왕복 가능), 웹에서는 같은 창 이동
     if (Capacitor.isNativePlatform()) await Browser.open({ url });
     else window.location.href = url;
+    return url;
+};
+
+/**
+ * 라이브 카드: 안드로이드에 아임모델 라이브(kr.modelbeauty) 앱이 있으면 앱의 해당 방송 화면으로,
+ * 없으면 지금처럼 로그인 티켓 붙은 웹 방송 페이지로. iOS·PC는 웹 그대로.
+ */
+export const openModelBeautyLive = async (id) => {
+    const path = `/live/${id}`;
+    if (!/android/i.test(navigator.userAgent)) return openModelBeautyWithLogin(path);
+    const url = await getModelBeautyLoginUrl(path);
+    const appUrl = `${MODELBEAUTY_SCHEME}?path=${encodeURIComponent(path)}`;
+
+    if (!Capacitor.isNativePlatform()) {
+        // 모바일 크롬: intent://는 앱 없으면 browser_fallback_url로 알아서 이동
+        window.location.href = `intent://open?path=${encodeURIComponent(path)}#Intent;scheme=modelbeauty;package=kr.modelbeauty;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+        return url;
+    }
+
+    // 모카 앱(WebView)은 intent://를 못 풀어서 스킴으로 열고, 앱이 안 열리면(화면이 안 가려지면) 웹으로
+    let timer;
+    const onVisibilityChange = () => {
+        if (document.hidden) { clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibilityChange); }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    timer = setTimeout(() => {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        if (!document.hidden) Browser.open({ url });
+    }, APP_OPEN_TIMEOUT_MS);
+    window.location.href = appUrl;
     return url;
 };
