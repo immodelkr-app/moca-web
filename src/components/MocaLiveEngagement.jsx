@@ -15,7 +15,8 @@ let heartUid = 0;
 
 // 모카TV 라이브 시청 중 소통 기능: 실시간 채팅 + 하트 + 실시간 퀴즈.
 // 영상 플레이어 아래(또는 옆)에 붙여서 쓰는 오버레이형 컴포넌트.
-const MocaLiveEngagement = ({ liveId }) => {
+// overlay: 세로 방송 화면에서 영상 위에 겹쳐 보이는 유튜브 라이브식 채팅 (MocaLiveBanner verticalMode)
+const MocaLiveEngagement = ({ liveId, overlay = false }) => {
     const user = getUser();
     const myNickname = user?.nickname || user?.name || '익명모카';
 
@@ -284,8 +285,29 @@ const MocaLiveEngagement = ({ liveId }) => {
         return new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
     };
 
+    const heartButton = (
+        <button
+            type="button"
+            onClick={handleTapHeart}
+            className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 active:scale-90 transition-all ${overlay ? 'absolute right-3 bottom-14 bg-black/40 pointer-events-auto' : 'relative bg-white/10'}`}
+        >
+            <span className="material-symbols-outlined text-[18px] text-red-400">favorite</span>
+            {hearts.map((h) => (
+                <span
+                    key={h.id}
+                    className="absolute bottom-1/2 text-red-400 text-[16px] pointer-events-none animate-moca-heart-float"
+                    style={{ left: `${h.left}%` }}
+                >
+                    ❤️
+                </span>
+            ))}
+        </button>
+    );
+    const shadow = overlay ? { textShadow: '0 1px 3px rgba(0,0,0,0.9)' } : undefined;
+
     return (
-        <div className="w-full flex flex-col gap-2 mt-2 landscape:flex-1 landscape:min-h-0">
+        <div className={overlay ? 'w-full flex flex-col gap-2' : 'w-full flex flex-col gap-2 mt-2 landscape:flex-1 landscape:min-h-0'}>
+          <div className={overlay ? 'px-3 flex flex-col gap-2 pointer-events-auto' : 'contents'}>
             <MocaLiveAuctionCard liveId={liveId} myNickname={myNickname} />
 
             {/* 키워드 정답 맞추기 카드 - 참여는 채팅 입력 그대로, 별도 제출 UI 없음 */}
@@ -428,9 +450,12 @@ const MocaLiveEngagement = ({ liveId }) => {
                     )}
                 </div>
             )}
+          </div>
 
             {/* 채팅 + 하트 */}
-            <div className="rounded-2xl bg-black/40 backdrop-blur overflow-hidden flex flex-col landscape:flex-1 landscape:min-h-0">
+            <div className={overlay
+                ? 'relative h-[35dvh] flex flex-col bg-gradient-to-b from-transparent to-black/70'
+                : 'rounded-2xl bg-black/40 backdrop-blur overflow-hidden flex flex-col landscape:flex-1 landscape:min-h-0'}>
                 {pinned && (
                     <div className="flex items-start gap-1.5 px-3 py-2 bg-amber-400/15 border-b border-amber-400/20">
                         <span className="text-[12px] flex-shrink-0 mt-0.5">📌</span>
@@ -442,7 +467,14 @@ const MocaLiveEngagement = ({ liveId }) => {
                         </p>
                     </div>
                 )}
-                <div className="h-40 landscape:h-auto landscape:flex-1 landscape:min-h-[10rem] overflow-y-auto px-3 py-2 flex flex-col gap-1.5 hide-scrollbar">
+                <div
+                    className={overlay
+                        ? 'flex-1 min-h-0 overflow-y-auto pl-3 pr-14 py-2 flex flex-col gap-1.5 hide-scrollbar pointer-events-auto'
+                        : 'h-40 landscape:h-auto landscape:flex-1 landscape:min-h-[10rem] overflow-y-auto px-3 py-2 flex flex-col gap-1.5 hide-scrollbar'}
+                    // 위쪽 30%는 서서히 흐려져 오래된 댓글이 사라지는 효과
+                    style={overlay ? { maskImage: 'linear-gradient(to bottom, transparent, #000 30%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 30%)' } : undefined}
+                >
+                    {overlay && <div className="mt-auto" />}
                     {messages.length === 0 && (
                         <p className="text-[11px] text-white/50 font-bold text-center py-4">첫 채팅을 남겨보세요!</p>
                     )}
@@ -451,23 +483,24 @@ const MocaLiveEngagement = ({ liveId }) => {
                             key={msg.id || idx}
                             className={`flex items-baseline gap-1.5 text-[12px] leading-snug ${msg.is_host ? 'bg-amber-400/15 rounded-lg px-1.5 py-1 -mx-1.5' : ''}`}
                         >
-                            <span className={`font-black flex-shrink-0 ${msg.is_host ? 'text-amber-300' : 'text-[#C084FC]'}`}>
+                            <span style={shadow} className={`font-black flex-shrink-0 ${msg.is_host ? 'text-amber-300' : 'text-[#C084FC]'} ${overlay ? 'bg-black/35 rounded px-1' : ''}`}>
                                 {msg.is_host && '👑 '}{msg.user_nickname}
                             </span>
-                            <span className={`font-medium break-words ${msg.is_host ? 'text-amber-100' : 'text-white/90'}`}>{msg.masked_message || msg.message}</span>
+                            <span style={shadow} className={`font-medium break-words ${msg.is_host ? 'text-amber-100' : 'text-white/90'}`}>{msg.masked_message || msg.message}</span>
                             <span className="text-[9px] text-white/40 flex-shrink-0 ml-auto">{formatTime(msg.created_at)}</span>
                         </div>
                     ))}
                     <div ref={messagesEndRef} />
                 </div>
 
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2 px-2.5 py-2 border-t border-white/10">
+                {overlay && heartButton}
+                <form onSubmit={handleSendMessage} className={`flex items-center gap-2 px-2.5 py-2 ${overlay ? 'pointer-events-auto' : 'border-t border-white/10'}`}>
                     <input
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                         placeholder="응원 메시지를 남겨보세요"
                         maxLength={200}
-                        className="flex-1 min-w-0 bg-white/10 rounded-full px-3.5 py-2 text-[12.5px] text-white placeholder-white/40 outline-none font-medium"
+                        className={`flex-1 min-w-0 ${overlay ? 'bg-black/40 backdrop-blur border border-white/20' : 'bg-white/10'} rounded-full px-3.5 py-2 text-[12.5px] text-white placeholder-white/40 outline-none font-medium`}
                     />
                     <button
                         type="submit"
@@ -476,22 +509,7 @@ const MocaLiveEngagement = ({ liveId }) => {
                     >
                         <span className="material-symbols-outlined text-[16px] text-white">send</span>
                     </button>
-                    <button
-                        type="button"
-                        onClick={handleTapHeart}
-                        className="relative w-9 h-9 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 active:scale-90 transition-all"
-                    >
-                        <span className="material-symbols-outlined text-[18px] text-red-400">favorite</span>
-                        {hearts.map((h) => (
-                            <span
-                                key={h.id}
-                                className="absolute bottom-1/2 text-red-400 text-[16px] pointer-events-none animate-moca-heart-float"
-                                style={{ left: `${h.left}%` }}
-                            >
-                                ❤️
-                            </span>
-                        ))}
-                    </button>
+                    {!overlay && heartButton}
                 </form>
             </div>
 

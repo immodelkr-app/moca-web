@@ -18,18 +18,26 @@ const GOLD_OR_ABOVE = ['GOLD', 'IMODEL', 'VIP'];
 // (실제로는 네이티브 HLS 재생을 못 해 MEDIA_ERR_SRC_NOT_SUPPORTED로 조용히 실패함),
 // canPlayType을 먼저 보지 않고 Hls.isSupported()를 우선 확인한다.
 // 네이티브 HLS만 되고 MSE가 없는 환경(Safari/iOS)은 canPlayType 경로로 폴백한다.
-export const RtmpPlayer = ({ src, title }) => {
+// cover: 세로 방송 오버레이 화면용. 컨트롤 없이 화면을 꽉 채우므로, 소리 있는 자동재생이 막히면
+// 음소거로 재생하고 "눌러서 소리 켜기" 버튼을 띄운다.
+export const RtmpPlayer = ({ src, title, cover = false, onVertical }) => {
     const videoRef = useRef(null);
+    const [needsUnmute, setNeedsUnmute] = useState(false);
 
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !src) return;
+        const play = () => video.play().catch(() => {
+            video.muted = true;
+            setNeedsUnmute(true);
+            video.play().catch(() => {});
+        });
 
         if (Hls.isSupported()) {
             const hls = new Hls();
             hls.loadSource(src);
             hls.attachMedia(video);
-            hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+            hls.on(Hls.Events.MANIFEST_PARSED, play);
             // 네트워크가 끊겼다 붙으면(Connection reset 등) hls.js가 fatal로 멈춰 검은 화면이 되므로 스스로 재시도한다.
             let retryTimer;
             hls.on(Hls.Events.ERROR, (_, data) => {
@@ -43,20 +51,31 @@ export const RtmpPlayer = ({ src, title }) => {
 
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = src;
-            video.play().catch(() => {});
+            play();
             return;
         }
     }, [src]);
 
     return (
-        <video
-            ref={videoRef}
-            className="w-full h-full object-contain"
-            controls
-            autoPlay
-            playsInline
-            title={title}
-        />
+        <>
+            <video
+                ref={videoRef}
+                className={`w-full h-full ${cover ? 'object-cover' : 'object-contain'}`}
+                controls={!cover}
+                autoPlay
+                playsInline
+                title={title}
+                onLoadedMetadata={(e) => onVertical?.(e.currentTarget.videoHeight > e.currentTarget.videoWidth)}
+            />
+            {cover && needsUnmute && (
+                <button
+                    onClick={() => { videoRef.current.muted = false; setNeedsUnmute(false); }}
+                    className="absolute left-1/2 -translate-x-1/2 bottom-[calc(35dvh+5rem)] z-20 flex items-center gap-1 bg-black/60 text-white text-[12px] font-black px-3 py-1.5 rounded-full"
+                >
+                    🔇 눌러서 소리 켜기
+                </button>
+            )}
+        </>
     );
 };
 
@@ -267,6 +286,19 @@ const MocaLiveBanner = () => {
         setShowPlayer(false);
     };
 
+    // 세로(9:16) 방송 + 휴대폰 세로 화면일 때만 영상 꽉 채움 + 채팅 오버레이. 세로 여부는 영상 메타데이터로 자동 판별.
+    const [videoVertical, setVideoVertical] = useState(false);
+    const [narrow, setNarrow] = useState(false);
+    useEffect(() => {
+        const mq = window.matchMedia('(max-width: 768px) and (orientation: portrait)');
+        const update = () => setNarrow(mq.matches);
+        update();
+        mq.addEventListener('change', update);
+        return () => mq.removeEventListener('change', update);
+    }, []);
+    useEffect(() => { setVideoVertical(false); }, [live?.id]);
+    const verticalMode = showPlayer && live?.stream_type === 'rtmp' && videoVertical && narrow;
+
     const handleShare = async () => {
         const shareData = {
             title: `🔴 모카TV 라이브 - ${live.title}`,
@@ -349,15 +381,15 @@ const MocaLiveBanner = () => {
             {showPlayer && (
                 <div
                     ref={playerRef}
-                    className="fixed inset-0 z-[1100] bg-black overflow-y-auto landscape:overflow-hidden"
+                    className={`fixed inset-0 z-[1100] bg-black ${verticalMode ? 'overflow-hidden' : 'overflow-y-auto landscape:overflow-hidden'}`}
                 >
-                    {/* 세로: 영상 위 / 제품·채팅 아래. 가로: 영상 좌(전체높이) / 제품·채팅 우측 패널 */}
+                    {/* 세로: 영상 위 / 제품·채팅 아래. 가로: 영상 좌(전체높이) / 제품·채팅 우측 패널. 세로 방송(verticalMode): 영상 꽉 채움 + 위에 채팅 겹침 */}
                     <div className="w-full max-w-3xl mx-auto landscape:max-w-none landscape:flex landscape:h-full">
                       <div className="landscape:relative landscape:flex-1 landscape:min-w-0 landscape:h-full">
                         <div className="flex items-center justify-between h-12 px-4 landscape:absolute landscape:top-0 landscape:inset-x-0 landscape:z-10 landscape:bg-gradient-to-b landscape:from-black/70 landscape:to-transparent">
                             <div className="flex items-center gap-2 min-w-0">
-                                <h4 className="text-white font-black text-sm truncate">{live.title}</h4>
-                                {viewerCount > 0 && (
+                                {!verticalMode && <h4 className="text-white font-black text-sm truncate">{live.title}</h4>}
+                                {!verticalMode && viewerCount > 0 && (
                                     <span className="flex-shrink-0 text-[10px] font-black text-white/70">👀 {viewerCount}명 시청 중</span>
                                 )}
                             </div>
@@ -366,7 +398,7 @@ const MocaLiveBanner = () => {
                                     <span className="material-symbols-outlined text-[22px]">{shareSuccess ? 'check' : 'ios_share'}</span>
                                 </button>
                                 {/* 가로 화면에선 불필요. 아이콘 폰트 서브셋에 screen_rotation이 없어 글자로 깨지므로 인라인 SVG 사용 */}
-                                <button onClick={handleLandscape} className="text-white/80 hover:text-white landscape:hidden" aria-label="가로로 보기">
+                                <button onClick={handleLandscape} className={`text-white/80 hover:text-white landscape:hidden ${verticalMode ? 'hidden' : ''}`} aria-label="가로로 보기">
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                         <rect x="3" y="8" width="13" height="9" rx="1.5" />
                                         <path d="M19 6a5 5 0 0 1 2 4M21 10l-2 .5M19 6l-.5 2" />
@@ -378,9 +410,9 @@ const MocaLiveBanner = () => {
                             </div>
                         </div>
                         {/* 화면 높이 기준 전체화면형: 세로 영상도 크게, 가로 모드에서는 화면 전체 높이 */}
-                        <div className="w-full h-[62dvh] landscape:h-full bg-black">
+                        <div className={`relative w-full bg-black ${verticalMode ? 'h-[calc(100dvh-3rem)] overflow-hidden' : 'h-[62dvh] landscape:h-full'}`}>
                             {live.stream_type === 'rtmp' ? (
-                                <RtmpPlayer src={live.playback_url} title={live.title} />
+                                <RtmpPlayer src={live.playback_url} title={live.title} cover={verticalMode} onVertical={setVideoVertical} />
                             ) : (
                                 <iframe
                                     src={`https://www.youtube.com/embed/${live.youtube_video_id}?autoplay=1&rel=0`}
@@ -390,12 +422,33 @@ const MocaLiveBanner = () => {
                                     allowFullScreen
                                 />
                             )}
+                            {verticalMode && (
+                                <>
+                                    <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="flex items-center gap-1 bg-red-500 text-white text-[11px] font-black px-2.5 py-1 rounded-full">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                                LIVE
+                                            </span>
+                                            {viewerCount > 0 && (
+                                                <span className="bg-black/50 text-white text-[11px] font-black px-2.5 py-1 rounded-full">👀 {viewerCount}</span>
+                                            )}
+                                        </div>
+                                        <p className="mt-1.5 max-w-[60vw] truncate text-white text-[13px] font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">{live.title}</p>
+                                    </div>
+                                    {/* 빈 곳 터치는 영상으로 통과. 상품·게임카드·채팅·입력창만 터치에 반응 */}
+                                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col pointer-events-none">
+                                        <div className="px-3 pointer-events-auto"><MocaLiveProductCards slugs={live.mb_products} /></div>
+                                        <MocaLiveEngagement liveId={live.id} overlay />
+                                    </div>
+                                </>
+                            )}
                         </div>
                       </div>
-                      <div className="px-4 pb-6 landscape:flex landscape:flex-col landscape:flex-none landscape:w-[30%] landscape:min-w-[320px] landscape:h-full landscape:overflow-y-auto landscape:overflow-x-hidden landscape:pt-3 landscape:pb-3 landscape:bg-[#111]">
+                      {!verticalMode && <div className="px-4 pb-6 landscape:flex landscape:flex-col landscape:flex-none landscape:w-[30%] landscape:min-w-[320px] landscape:h-full landscape:overflow-y-auto landscape:overflow-x-hidden landscape:pt-3 landscape:pb-3 landscape:bg-[#111]">
                             <MocaLiveProductCards slugs={live.mb_products} />
                             <MocaLiveEngagement liveId={live.id} />
-                      </div>
+                      </div>}
                     </div>
                 </div>
             )}
