@@ -2730,6 +2730,8 @@ const AdminPage = () => {
                             trial: { title: '🎁 새 체험단이 떴어요!', body: '모델뷰티에서 체험단 모집이 시작됐어요. 지금 확인하고 신청해보세요!', route: '/home/dashboard' },
                             casting: { title: '📢 모카캐스팅 NEW 캐스팅 업데이트!', body: '모카캐스팅에 새로운 캐스팅 정보가 올라왔어요. 지금 바로 확인해보세요!', route: '/home/castings' },
                             live: { title: '🔴 지금 라이브 방송 중!', body: '모델뷰티에서 라이브방송이 시작됐어요. 지금 바로 시청해보세요!', route: '/home/dashboard?openMbLive=1' },
+                            // 포인트는 내세우지 않고 참여만 요청 (채택 시 깜짝 지급)
+                            livequestion: { title: '📺 김대표 라이브, 여러분의 질문으로 만들어요', body: '모델 활동하며 궁금했던 것, 김대표에게 직접 묻고 싶은 것을 남겨주세요. 방송에서 직접 답해드려요!', route: '/home/qna?category=live' },
                         };
                         if (presets[preset]) setPushForm(presets[preset]);
                     };
@@ -2886,6 +2888,7 @@ const AdminPage = () => {
                                                     { key: 'trial', label: '🎁 체험단 모집', color: 'bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100' },
                                                     { key: 'casting', label: '📢 모카캐스팅 업데이트', color: 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100' },
                                                     { key: 'live', label: '🔴 라이브 시작', color: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100' },
+                                                    { key: 'livequestion', label: '📺 방송질문 모집', color: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' },
                                                 ].map(p => (
                                                     <button key={p.key} onClick={() => applyPushPreset(p.key)} className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${p.color}`}>{p.label}</button>
                                                 ))}
@@ -2905,8 +2908,8 @@ const AdminPage = () => {
                                         </div>
                                         <div>
                                             <label className="block text-xs font-bold text-[var(--moca-text-2)] mb-1">탭 시 이동 경로</label>
-                                            <div className="flex gap-2">
-                                                {['/agencies', '/home/class', '/home/tv', '/home/message', '/home/dashboard', '/home/castings'].map(r => (
+                                            <div className="flex flex-wrap gap-2">
+                                                {['/agencies', '/home/class', '/home/tv', '/home/message', '/home/dashboard', '/home/castings', '/home/qna?category=live'].map(r => (
                                                     <button key={r} onClick={() => setPushForm(p => ({ ...p, route: r }))}
                                                         className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${
                                                             pushForm.route === r ? 'bg-[var(--moca-primary)] text-white border-[var(--moca-primary)]' : 'bg-[var(--moca-bg)] text-[var(--moca-text-2)] border-[var(--moca-border)] hover:border-[var(--moca-primary)]'
