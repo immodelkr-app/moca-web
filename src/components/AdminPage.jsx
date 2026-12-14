@@ -13,7 +13,7 @@ import AdminAIMarketing from './AdminAIMarketing';
 import AdminContractViewerModal from './AdminContractViewerModal';
 import { fetchAllCertPostsForAdmin, setHotStatus, setMarketingPick, deleteCertPost, parseImageUrls } from '../services/certificationService';
 import { fetchAllCurrentPhotos, deleteCurrentPhoto } from '../services/currentPhotosService';
-import { fetchAllQnaPostsForAdmin, updateAdminReply, deleteQnaPostAsAdmin, QNA_CATEGORIES, getCategoryInfo } from '../services/qnaService';
+import { fetchAllQnaPostsForAdmin, updateAdminReply, deleteQnaPostAsAdmin, QNA_CATEGORIES, getCategoryInfo, adoptQnaPost, ADOPT_POINTS, ADOPT_LABELS } from '../services/qnaService';
 import { fetchContracts, approveContract, rejectContract, deleteContract, logGradeChange, fetchGradeHistory } from '../services/adminService';
 import { AI_TREND_CATEGORIES } from '../constants/diaryCategories';
 import { sendAlimtalk, sendBulkMessage, sendFriendtalk } from '../services/solapiService';
@@ -3945,7 +3945,9 @@ const AdminPage = () => {
                 {activeTab === 'qna' && (() => {
                     const filteredQna = qnaFilter === 'unanswered'
                         ? qnaPosts.filter(p => !p.admin_reply)
-                        : qnaPosts;
+                        : qnaFilter === 'live'
+                            ? qnaPosts.filter(p => p.category === 'live')
+                            : qnaPosts;
 
                     // 입력칸은 수정 시 기존 답변으로 채워서 시작 (입력한 적 없으면 undefined)
                     const getReplyText = (post) => qnaReplyInputs[post.id] ?? post.admin_reply ?? '';
@@ -3973,6 +3975,14 @@ const AdminPage = () => {
                         }
                         setQnaPosts(prev => prev.map(p => p.id === post.id ? data : p));
                         setQnaReplyInputs(prev => { const next = { ...prev }; delete next[post.id]; return next; });
+                    };
+
+                    const handleAdopt = async (post, kind) => {
+                        if (!window.confirm(`"${post.title}"\n${post.user_name}님 질문을 ${ADOPT_LABELS[kind]}하고 ${ADOPT_POINTS[kind].toLocaleString()}P를 지급할까요?`)) return;
+                        const { error } = await adoptQnaPost(getAdminToken(), post.id, kind);
+                        if (error) { alert(error); return; }
+                        setQnaPosts(prev => prev.map(p => p.id === post.id ? { ...p, adopt_kind: kind, adopted_at: new Date().toISOString() } : p));
+                        alert(`${post.user_name}님에게 ${ADOPT_POINTS[kind].toLocaleString()}P를 지급했습니다.`);
                     };
 
                     const handleDeletePost = async (postId, title) => {
@@ -4008,6 +4018,12 @@ const AdminPage = () => {
                                         className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${qnaFilter === 'unanswered' ? 'bg-amber-500 text-white border-amber-500' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
                                     >
                                         미답변만
+                                    </button>
+                                    <button
+                                        onClick={() => setQnaFilter('live')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${qnaFilter === 'live' ? 'bg-rose-500 text-white border-rose-500' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+                                    >
+                                        방송질문 {qnaPosts.filter(p => p.category === 'live').length}
                                     </button>
                                     <button
                                         onClick={async () => {
@@ -4061,6 +4077,11 @@ const AdminPage = () => {
                                                                         <span className="material-symbols-outlined text-[11px]">lock</span> 비공개
                                                                     </span>
                                                                 )}
+                                                                {post.adopt_kind && (
+                                                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-600">
+                                                                        {post.adopt_kind === 'best' ? '🏆 베스트' : '🎉 채택'} {ADOPT_POINTS[post.adopt_kind].toLocaleString()}P 지급
+                                                                    </span>
+                                                                )}
                                                                 {post.admin_reply ? (
                                                                     <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">답변완료</span>
                                                                 ) : (
@@ -4097,6 +4118,21 @@ const AdminPage = () => {
                                                                 <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{post.content}</p>
                                                             </div>
                                                         </div>
+
+                                                        {/* 방송질문 채택 (한 글에 한 번만, 서버가 중복 지급 차단) */}
+                                                        {post.category === 'live' && !post.adopt_kind && (
+                                                            <div className="flex gap-2">
+                                                                {['adopted', 'best'].map(kind => (
+                                                                    <button
+                                                                        key={kind}
+                                                                        onClick={() => handleAdopt(post, kind)}
+                                                                        className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all ${kind === 'best' ? 'bg-rose-500 text-white hover:bg-rose-600' : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'}`}
+                                                                    >
+                                                                        {kind === 'best' ? '🏆' : '🎉'} {ADOPT_LABELS[kind]} ({ADOPT_POINTS[kind].toLocaleString()}P)
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        )}
 
                                                         {/* 기존 답변 표시 */}
                                                         {post.admin_reply && (

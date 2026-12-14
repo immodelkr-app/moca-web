@@ -10,16 +10,47 @@
 import { supabase } from './supabaseClient';
 import { notifyAdmin } from './solapiService';
 import { getUser } from './userService';
+import { rewardPoints } from '../lib/imCoreAuth';
 
 // 카테고리 상수
 export const QNA_CATEGORIES = [
+    { value: 'live', label: '방송질문', icon: 'live_tv', color: '#E11D48', bg: '#FFF1F2' },
     { value: 'app', label: '모카 이용문의', icon: 'phone_in_talk', color: '#3B82F6', bg: '#EFF6FF' },
     { value: 'model_activity', label: '광고모델 활동', icon: 'campaign', color: '#9333EA', bg: '#F3E8FF' },
     { value: 'other', label: '기타문의', icon: 'help', color: '#6B7280', bg: '#F9FAFB' },
 ];
 
 export const getCategoryInfo = (value) =>
-    QNA_CATEGORIES.find(c => c.value === value) || QNA_CATEGORIES[2];
+    QNA_CATEGORIES.find(c => c.value === value) || QNA_CATEGORIES.find(c => c.value === 'other');
+
+// 방송질문 채택 포인트 (공지에는 포인트를 내세우지 않고 채택 시에만 지급)
+export const ADOPT_POINTS = { adopted: 2000, best: 5000 };
+export const ADOPT_LABELS = { adopted: '채택', best: '베스트' };
+
+/**
+ * 관리자: 방송질문 채택 + 통합 포인트 지급.
+ * 서버가 미채택 글만 표시하므로 같은 글에 포인트가 두 번 나가지 않는다.
+ * 포인트 지급이 실패하면 채택 표시를 되돌려 다시 시도할 수 있게 한다.
+ */
+export const adoptQnaPost = async (adminKey, id, kind) => {
+    if (!supabase) return { error: 'Supabase 미설정' };
+    const { data, error } = await supabase.rpc('qna_admin_adopt', { p_admin_key: adminKey, p_id: id, p_kind: kind });
+    if (error) {
+        return { error: error.message?.includes('member not found') ? '작성자 회원정보(통합ID)를 찾을 수 없습니다.' : error.message };
+    }
+    if (!data?.[0]) return { error: '이미 채택된 글입니다.' };
+    try {
+        await rewardPoints({
+            masterUserId: data[0].master_user_id,
+            amount: ADOPT_POINTS[kind],
+            description: `모카 방송질문 ${ADOPT_LABELS[kind]}`,
+        });
+        return { success: true };
+    } catch (e) {
+        const { error: undoErr } = await supabase.rpc('qna_admin_unadopt', { p_admin_key: adminKey, p_id: id });
+        return { error: `포인트 지급 실패: ${e.message}${undoErr ? ' (채택 표시 되돌리기도 실패 — 포인트 내역 확인 필요)' : ''}` };
+    }
+};
 
 // 작성자 본인 확인용 자격 정보 (로그인 안 했으면 null → 비공개글은 모두 가려짐)
 const getOwnerCredentials = () => {
