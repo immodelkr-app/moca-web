@@ -15,7 +15,7 @@ const formatDate = (str) => {
 
 /* ─── 작성 모달 ─────────────────────────────────────────────── */
 // 방송질문 작성 시 보여줄 예시 (어떤 질문을 쓰면 되는지 감을 주기 위함)
-const LIVE_PLACEHOLDER = '방송에서 김대표가 직접 답해드려요. 예)\n· 오디션에서 꼭 보는 포인트는 뭔가요?\n· 프로필 사진은 얼마나 자주 바꿔야 하나요?\n· 경력이 없어도 광고 촬영 기회를 잡을 수 있나요?';
+const LIVE_PLACEHOLDER = '방송에서 김대표가 직접 답해드려요. 예)\n· 오디션에서 꼭 보는 포인트는 뭔가요?\n· 프로필 사진은 얼마나 자주 바꿔야 하나요?\n· 경력이 없어도 광고 촬영 기회를 잡을 수 있나요?\n· 대표님은 광고모델로 어떻게 데뷔하셨어요?\n· 대표님이 모델 일 하면서 가장 힘들었던 순간은요?';
 
 const WriteModal = ({ onClose, onSuccess, user, initialCategory }) => {
     const [form, setForm] = useState({ category: initialCategory || 'app', title: '', content: '', is_locked: false });
@@ -99,7 +99,7 @@ const WriteModal = ({ onClose, onSuccess, user, initialCategory }) => {
                             value={form.content}
                             onChange={e => setForm(p => ({ ...p, content: e.target.value }))}
                             maxLength={500}
-                            rows={5}
+                            rows={form.category === 'live' ? 7 : 5}
                             placeholder={form.category === 'live' ? LIVE_PLACEHOLDER : '궁금한 내용을 자세히 적어주세요.'}
                             className="w-full bg-[#F8F5FF] border border-[#E8E0FA] rounded-xl px-4 py-3 text-[#1F1235] text-sm placeholder-[#9CA3AF] focus:outline-none focus:border-[#9333EA] focus:ring-2 focus:ring-[#9333EA]/10 transition-colors resize-none leading-relaxed"
                         />
