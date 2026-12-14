@@ -42,6 +42,23 @@ const TOOLS = [
         annotations: { readOnlyHint: true },
     },
     {
+        name: 'get_moca_members',
+        title: '모카 회원 조회',
+        description:
+            '모카 회원을 검색·조회합니다(읽기 전용, 최근 가입순). query로 닉네임/이름 일부 또는 전화번호 숫자 4자리 이상을 찾고, grade(GOLD/SILVER/VIP/IMODEL)·user_type(model/company)로 거를 수 있습니다. ' +
+            'total은 조건에 맞는 전체 수, grade_counts는 등급별 수입니다. 탈퇴 회원은 빠지고 전화번호는 뒷 4자리만 보입니다. 시간은 UTC입니다.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: '선택: 닉네임/이름 일부 또는 전화번호 숫자' },
+                grade: { type: 'string', description: '선택: 등급 (GOLD, SILVER, VIP, IMODEL)' },
+                user_type: { type: 'string', description: '선택: model 또는 company' },
+                limit: { type: 'integer', minimum: 1, maximum: 100, description: '가져올 개수 (기본 20)' },
+            },
+        },
+        annotations: { readOnlyHint: true },
+    },
+    {
         name: 'draft_moca_announcement',
         title: '모카 공지 초안 만들기',
         description:
@@ -75,6 +92,7 @@ const REST = {
     status: ['GET', 'get_moca_status'],
     announcements: ['GET', 'get_moca_announcements'],
     classes: ['GET', 'get_moca_classes'],
+    members: ['GET', 'get_moca_members'],
     'announcement-draft': ['POST', 'draft_moca_announcement'],
     confirm: ['POST', 'confirm_moca_action'],
 };
@@ -104,6 +122,12 @@ async function callTool(name, args, key) {
     if (name === 'get_moca_classes') {
         const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 20, 1), 50);
         return rpc('agent_classes', { p_key: key, p_limit: limit });
+    }
+    if (name === 'get_moca_members') {
+        const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 20, 1), 100);
+        return rpc('agent_members', {
+            p_key: key, p_query: args?.query ?? null, p_grade: args?.grade ?? null, p_user_type: args?.user_type ?? null, p_limit: limit,
+        });
     }
     if (name === 'get_moca_announcements') {
         const limit = Math.min(Math.max(parseInt(args?.limit, 10) || 10, 1), 50);
