@@ -2,15 +2,9 @@ import { supabase, isSupabaseEnabled } from './supabaseClient';
 import { getAdminToken } from './adminAuth';
 
 /**
- * 모카TV 라이브 소통 기능 (실시간 채팅 / 하트 / 실시간 퀴즈 / 숫자 맞추기).
+ * 모카TV 라이브 소통 기능 (실시간 채팅 / 하트 / 실시간 퀴즈 / 가위바위보 / 경매).
  * chatService.js의 실시간 패턴(Supabase Realtime postgres_changes)을 라이브 방송 단위로 응용한다.
- *
- * SECURITY NOTE (숫자 맞추기): moca_live_number_game.answer(정답)는 quiz_posts.correct_answers와
- * 같은 이유로 RLS로는 숨길 수 없다 (auth.uid() 세션이 없어 관리자/일반 구분 불가).
- * 그래서 (1) 시청자용 조회 함수는 answer 컬럼을 절대 select하지 않고, (2) 정답 비교 자체를
- * 클라이언트가 아니라 Postgres 함수(submit_moca_live_number_guess) 안에서 수행해 정답이
- * 제출자 브라우저로도 새지 않게 한다. fetchVisibleNumberGame·fetchMyNumberGameEntry는
- * 반드시 이 규칙을 유지할 것.
+ * (숫자 맞추기는 2026-12-14 가위바위보로 대체. 테이블과 기록은 DB에 남아 있다.)
  */
 
 // --- 채팅 ---
@@ -387,185 +381,99 @@ export const fetchQuizAnswerStats = async (quizId) => {
     return { total: data.length, byOption };
 };
 
-// --- 숫자 맞추기 (퀴즈보다 간단한 게임) ---
+// --- 가위바위보 서바이벌 (숫자맞추기 대체) ---
+// 모든 쓰기는 RPC: 시청자 제출은 서버가 마감·자격 판정, 관리자 동작은 관리자 토큰으로 검증.
 
-// answer 컬럼은 절대 포함하지 않는다 (SECURITY NOTE 참고)
-const SAFE_NUMBER_GAME_COLUMNS =
-    'id, live_id, min_value, max_value, prize_label, winner_count, current_winner_count, status, created_at, opened_at, closed_at';
+export const RPS_EMOJI = { rock: '✊', scissors: '✌️', paper: '✋' };
+export const RPS_LABEL = { rock: '바위', scissors: '가위', paper: '보' };
 
-export const fetchVisibleNumberGame = async (liveId) => {
+export const fetchVisibleRpsGame = async (liveId) => {
     if (!isSupabaseEnabled() || !liveId) return null;
-
     const { data, error } = await supabase
-        .from('moca_live_number_game')
-        .select(SAFE_NUMBER_GAME_COLUMNS)
+        .from('moca_live_rps_game')
+        .select('*')
         .eq('live_id', liveId)
         .in('status', ['open', 'closed'])
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
-
     if (error) {
-        console.error('[mocaLiveEngagementService] 숫자맞추기 조회 실패:', error);
+        console.error('[mocaLiveEngagementService] 가위바위보 조회 실패:', error);
         return null;
     }
     return data;
 };
 
-export const subscribeToNumberGame = (liveId, onChange) => {
+export const subscribeToRpsGame = (liveId, onChange) => {
     if (!isSupabaseEnabled() || !liveId) return () => {};
-
     const channel = supabase
-        .channel(`moca_live_number_game_${liveId}`)
+        .channel(`moca_live_rps_game_${liveId}`)
         .on(
             'postgres_changes',
-            { event: '*', schema: 'public', table: 'moca_live_number_game', filter: `live_id=eq.${liveId}` },
+            { event: '*', schema: 'public', table: 'moca_live_rps_game', filter: `live_id=eq.${liveId}` },
             (payload) => onChange(payload.new)
         )
         .subscribe();
-
     return () => supabase.removeChannel(channel);
 };
 
-export const fetchMyNumberGameEntry = async (gameId, userNickname) => {
-    if (!isSupabaseEnabled() || !gameId || !userNickname) return null;
-
+// 내 라운드별 선택/결과. 응답은 { [round]: { pick, result } }
+export const fetchMyRpsEntries = async (gameId, userNickname) => {
+    if (!isSupabaseEnabled() || !gameId || !userNickname) return {};
     const { data } = await supabase
-        .from('moca_live_number_game_entries')
-        .select('guess, is_correct, is_winner, winner_rank')
+        .from('moca_live_rps_entries')
+        .select('round, pick, result')
         .eq('game_id', gameId)
-        .eq('user_nickname', userNickname)
-        .maybeSingle();
-
-    return data || null;
+        .eq('user_nickname', userNickname);
+    return Object.fromEntries((data || []).map((e) => [e.round, e]));
 };
 
-// 정답 판정은 반드시 DB 함수 안에서만 수행 (클라이언트에서 채점 금지)
-export const submitNumberGuess = async (gameId, liveId, userNickname, guess) => {
-    if (!isSupabaseEnabled() || !gameId || !userNickname) return { result: null, error: new Error('제출 불가') };
-
-    const { data, error } = await supabase.rpc('submit_moca_live_number_guess', {
-        p_game_id: gameId,
-        p_live_id: liveId,
-        p_nickname: userNickname,
-        p_guess: guess,
-    });
-
+// 응답: 'ok' | 'already' | 'too_late' | 'eliminated' | 'not_open' | ...
+export const submitRpsPick = async (gameId, userNickname, pick) => {
+    const { data, error } = await supabase.rpc('moca_live_rps_pick', { p_game_id: gameId, p_nickname: userNickname, p_pick: pick });
     if (error) {
-        console.error('[mocaLiveEngagementService] 숫자맞추기 제출 실패:', error);
-        return { result: null, error };
+        console.error('[mocaLiveEngagementService] 가위바위보 제출 실패:', error);
+        return 'error';
     }
-    return { result: data?.[0] || null, error: null };
+    return data;
 };
 
-// --- 관리자 (숫자 맞추기) ---
+// --- 관리자 (가위바위보) ---
 
-export const fetchNumberGamesForLive = async (liveId) => {
+export const fetchRpsGamesForLive = async (liveId) => {
     if (!isSupabaseEnabled() || !liveId) return [];
-
-    const { data, error } = await supabase
-        .from('moca_live_number_game')
+    const { data } = await supabase
+        .from('moca_live_rps_game')
         .select('*')
         .eq('live_id', liveId)
         .order('created_at', { ascending: false });
-
-    if (error) {
-        console.error('[mocaLiveEngagementService] 관리자 숫자맞추기 목록 조회 실패:', error);
-        return [];
-    }
     return data || [];
 };
 
-// 등록과 동시에 바로 시작 (모델뷰티 방식과 동일하게 별도 draft 단계 없음)
-export const createNumberGame = async (liveId, { minValue, maxValue, answer, prizeLabel, winnerCount }) => {
-    if (!isSupabaseEnabled() || !liveId) return { error: new Error('생성 불가') };
+// 라운드별 참여자: { [round]: entries[] }
+export const fetchRpsEntriesByRound = async (gameId) => {
+    if (!isSupabaseEnabled() || !gameId) return {};
+    const { data } = await supabase
+        .from('moca_live_rps_entries')
+        .select('round, user_nickname, pick, result')
+        .eq('game_id', gameId)
+        .order('picked_at', { ascending: true });
+    return (data || []).reduce((acc, e) => { (acc[e.round] ||= []).push(e); return acc; }, {});
+};
 
-    const { data, error } = await supabase
-        .from('moca_live_number_game')
-        .insert([{
-            live_id: liveId,
-            min_value: minValue,
-            max_value: maxValue,
-            answer,
-            prize_label: prizeLabel || null,
-            winner_count: winnerCount || 1,
-        }])
-        .select()
-        .single();
-
+const rpsAdminRpc = async (fn, params) => {
+    const { data, error } = await supabase.rpc(fn, { p_admin_key: getAdminToken(), ...params });
     return { data, error };
 };
 
-export const cancelNumberGame = async (gameId) => {
-    if (!isSupabaseEnabled()) return { error: new Error('취소 불가') };
-
-    const { error } = await supabase
-        .from('moca_live_number_game')
-        .update({ status: 'cancelled', closed_at: new Date().toISOString() })
-        .eq('id', gameId)
-        .eq('status', 'open');
-
-    return { error };
-};
-
-// 당첨 인원이 다 안 찼어도 진행자가 수동으로 조기 마감
-export const endNumberGameNow = async (gameId) => {
-    if (!isSupabaseEnabled()) return { error: new Error('마감 불가') };
-
-    const { error } = await supabase
-        .from('moca_live_number_game')
-        .update({ status: 'closed', closed_at: new Date().toISOString() })
-        .eq('id', gameId)
-        .eq('status', 'open');
-
-    return { error };
-};
-
-// 시청자 화면에서 내리기(보관) - 당첨 기록은 남기고 fetchVisibleNumberGame 대상에서만 제외
-export const archiveNumberGame = async (gameId) => {
-    if (!isSupabaseEnabled()) return { error: new Error('보관 불가') };
-
-    const { error } = await supabase
-        .from('moca_live_number_game')
-        .update({ status: 'archived' })
-        .eq('id', gameId);
-
-    return { error };
-};
-
-// 어드민용: 게임별 전체 참여자(닉네임/제출 숫자/정답·당첨 여부). 응답은 { [gameId]: entries[] }
-export const fetchNumberGameEntriesByGame = async (gameIds) => {
-    if (!isSupabaseEnabled() || !gameIds?.length) return {};
-
-    const { data, error } = await supabase
-        .from('moca_live_number_game_entries')
-        .select('game_id, user_nickname, guess, is_correct, is_winner, winner_rank, answered_at')
-        .in('game_id', gameIds)
-        .order('answered_at', { ascending: true });
-
-    if (error) {
-        console.error('[mocaLiveEngagementService] 숫자맞추기 참여자 조회 실패:', error);
-        return {};
-    }
-    return (data || []).reduce((acc, r) => { (acc[r.game_id] ||= []).push(r); return acc; }, {});
-};
-
-export const fetchNumberGameWinnerNicknames = async (gameId) => {
-    if (!isSupabaseEnabled() || !gameId) return [];
-
-    const { data, error } = await supabase
-        .from('moca_live_number_game_entries')
-        .select('user_nickname')
-        .eq('game_id', gameId)
-        .eq('is_winner', true)
-        .order('winner_rank', { ascending: true });
-
-    if (error) {
-        console.error('[mocaLiveEngagementService] 숫자맞추기 당첨자 조회 실패:', error);
-        return [];
-    }
-    return (data || []).map((r) => r.user_nickname);
-};
+export const createRpsGame = (liveId, prizeLabel, winnerTarget) =>
+    rpsAdminRpc('moca_live_rps_admin_create', { p_live_id: liveId, p_prize: prizeLabel, p_target: winnerTarget });
+export const startRpsRound = (gameId) => rpsAdminRpc('moca_live_rps_admin_start_round', { p_game_id: gameId });
+export const revealRpsRound = (gameId, hostPick) =>
+    rpsAdminRpc('moca_live_rps_admin_reveal', { p_game_id: gameId, p_host_pick: hostPick });
+// status: 'closed'(당첨 발표, 당첨자 닉네임 배열 반환) | 'cancelled' | 'archived'
+export const setRpsGameStatus = (gameId, status) =>
+    rpsAdminRpc('moca_live_rps_admin_set_status', { p_game_id: gameId, p_status: status });
 
 // --- 키워드 정답 맞추기 (말로 질문 → 채팅에 정답 단어 포함되면 자동 당첨) ---
 

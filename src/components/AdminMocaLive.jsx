@@ -11,8 +11,8 @@ import { sendFriendtalk, sendBulkMessage } from '../services/solapiService';
 import {
     fetchQuizzesForLive, createLiveQuiz, openLiveQuiz, closeLiveQuiz, archiveLiveQuiz,
     fetchCorrectAnswererNicknames, fetchQuizAnswerStats,
-    fetchNumberGamesForLive, createNumberGame, cancelNumberGame, endNumberGameNow, archiveNumberGame,
-    fetchNumberGameWinnerNicknames, fetchNumberGameEntriesByGame,
+    fetchRpsGamesForLive, fetchRpsEntriesByRound, createRpsGame, startRpsRound, revealRpsRound, setRpsGameStatus,
+    fetchServerClockOffset, RPS_EMOJI, RPS_LABEL,
     fetchKeywordEventsForLive, createKeywordEvent, cancelKeywordEvent, endKeywordEventNow, archiveKeywordEvent,
     fetchKeywordEventWinnerNicknames,
     fetchLiveChatMessages, subscribeToLiveChat, sendLiveChatMessage, clearLiveChat,
@@ -452,159 +452,160 @@ const announceGameToViewers = async (liveId, hostName, text) => {
     ]);
 };
 
-const EMPTY_NUMBER_GAME_FORM = { minValue: '1', maxValue: '100', answer: '', prizeLabel: '', winnerCount: '1' };
+const RPS_ADMIN_ERRORS = {
+    already_open: '이미 진행 중인 가위바위보가 있습니다.',
+    not_closed_yet: '아직 마감 전이에요. 1초 뒤 다시 눌러주세요.',
+    not_ready: '먼저 한 라운드 이상 결과를 공개해야 발표할 수 있어요.',
+    unauthorized: '관리자 로그인이 만료됐어요. 다시 로그인해주세요.',
+};
+const rpsErr = (error) => {
+    const key = Object.keys(RPS_ADMIN_ERRORS).find((k) => error?.message?.includes(k));
+    return key ? RPS_ADMIN_ERRORS[key] : (error?.message || '실패');
+};
 
-// 숫자 맞추기 관리 - 범위/정답/경품/당첨인원을 정해 등록하면 즉시 시청자에게 노출되어 진행됨.
-const AdminMocaLiveNumberGamePanel = ({ liveId, streamerName }) => {
+// 가위바위보 서바이벌 관리 - 게임 열기 → [라운드 시작](10초) → 마감 후 김대표 손 선택 → 생존자가 목표 인원 이하면 당첨 발표.
+const AdminMocaLiveRpsPanel = ({ liveId, streamerName }) => {
     const [games, setGames] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [form, setForm] = useState(EMPTY_NUMBER_GAME_FORM);
-    const [saving, setSaving] = useState(false);
+    const [entries, setEntries] = useState({}); // 진행 중 게임의 { [round]: entries[] }
+    const [form, setForm] = useState({ prizeLabel: '', winnerTarget: '2' });
+    const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState('');
+    const [remainingSec, setRemainingSec] = useState(0);
+    const [grantAmount, setGrantAmount] = useState('');
     const [grantingGameId, setGrantingGameId] = useState(null);
-    const [grantAmount, setGrantAmount] = useState('100');
-    const [entriesByGame, setEntriesByGame] = useState({});
+    const offsetRef = useRef(0);
+
+    const openGame = games.find((g) => g.status === 'open');
 
     const load = async () => {
-        setLoading(true);
-        const data = await fetchNumberGamesForLive(liveId);
+        const data = await fetchRpsGamesForLive(liveId);
         setGames(data);
-        setEntriesByGame(await fetchNumberGameEntriesByGame(data.map((g) => g.id)));
-        setLoading(false);
+        const open = data.find((g) => g.status === 'open');
+        setEntries(open ? await fetchRpsEntriesByRound(open.id) : {});
     };
 
-    useEffect(() => { load(); }, [liveId]);
+    useEffect(() => {
+        fetchServerClockOffset().then((o) => { offsetRef.current = o; });
+        load();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [liveId]);
 
-    const flash = (text) => { setMsg(text); setTimeout(() => setMsg(''), 3000); };
+    // 진행 중에는 참여 인원을 실시간에 가깝게 보여주기 위해 짧게 폴링
+    useEffect(() => {
+        if (!openGame) return;
+        const poll = setInterval(load, 1500);
+        return () => clearInterval(poll);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [openGame?.id]);
 
-    const hasOpenGame = games.some((g) => g.status === 'open');
+    const picking = openGame?.round_status === 'picking';
+    useEffect(() => {
+        if (!picking) return;
+        const tick = () => setRemainingSec(Math.max(0, Math.ceil(
+            (new Date(openGame.round_closes_at).getTime() - (Date.now() + offsetRef.current)) / 1000
+        )));
+        tick();
+        const timer = setInterval(tick, 200);
+        return () => clearInterval(timer);
+    }, [picking, openGame?.round_closes_at]);
 
-    const handleStart = async () => {
-        const minValue = Number(form.minValue);
-        const maxValue = Number(form.maxValue);
-        const answer = Number(form.answer);
-        const winnerCount = Number(form.winnerCount) || 1;
+    const flash = (text) => { setMsg(text); setTimeout(() => setMsg(''), 4000); };
 
-        if (!Number.isInteger(minValue) || !Number.isInteger(maxValue) || minValue >= maxValue) {
-            flash('범위를 올바르게 입력해주세요 (최소 < 최대).'); return;
-        }
-        if (!Number.isInteger(answer) || answer < minValue || answer > maxValue) {
-            flash('정답은 범위 안의 숫자여야 합니다.'); return;
-        }
-        if (hasOpenGame) {
-            flash('이미 진행 중인 게임이 있습니다. 먼저 마감하거나 취소해주세요.'); return;
-        }
+    const run = async (fn) => {
+        if (busy) return;
+        setBusy(true);
+        try { await fn(); } finally { setBusy(false); await load(); }
+    };
 
-        setSaving(true);
-        const prizeLabel = form.prizeLabel.trim();
-        const { error } = await createNumberGame(liveId, { minValue, maxValue, answer, prizeLabel, winnerCount });
-        setSaving(false);
-        if (error) { flash('시작 실패: ' + (error.message || '')); return; }
-
-        setForm(EMPTY_NUMBER_GAME_FORM);
-        flash('🔢 게임이 시작되었습니다. 설명이 채팅·고정 댓글에 올라갔어요. 앱 알림은 카드의 "🔔 알림 보내기"로 따로 보내세요.');
-        const prize = prizeLabel ? ` 🎁 ${prizeLabel}` : '';
+    const handleCreate = () => run(async () => {
+        const target = Math.max(1, Number(form.winnerTarget) || 2);
+        const prize = form.prizeLabel.trim();
+        const { error } = await createRpsGame(liveId, prize, target);
+        if (error) { flash('열기 실패: ' + rpsErr(error)); return; }
+        setForm({ prizeLabel: '', winnerTarget: '2' });
         await announceGameToViewers(
             liveId,
             streamerName,
-            `🔢 숫자 맞추기 게임 진행 중! ${minValue}~${maxValue} 사이의 숫자 중 정답을 맞혀보세요. 아래 입력창에 숫자를 제출하면 됩니다. 정답자 선착순 ${winnerCount}명!${prize}`
+            `✊✌️✋ 김대표와 가위바위보 대결! 라운드마다 10초 안에 하나를 고르세요. 이기면 다음 라운드, 지거나 비기면 탈락! 최종 ${target}명까지 살아남으면 당첨!${prize ? ` 🎁 ${prize}` : ''}`
         );
-        await load();
-    };
+        flash('게임이 열렸어요. [라운드 시작]을 누르면 10초 카운트다운이 시작됩니다.');
+    });
 
-    const handleSendPush = async (game) => {
+    const handleStartRound = () => run(async () => {
+        const { data, error } = await startRpsRound(openGame.id);
+        if (error || !data) flash('라운드 시작 실패: ' + rpsErr(error));
+    });
+
+    const handleReveal = (pick) => run(async () => {
+        const { data, error } = await revealRpsRound(openGame.id, pick);
+        if (error) { flash('공개 실패: ' + rpsErr(error)); return; }
+        const r = data?.[0];
+        if (r && r.survivors === 0) flash(`전원 탈락(참여 ${r.participants}명) → 무효! 같은 멤버로 다시 라운드를 시작하세요.`);
+    });
+
+    const handleFinish = () => run(async () => {
+        if (!window.confirm(`현재 생존자 ${openGame.survivor_count}명을 최종 당첨자로 발표할까요?`)) return;
+        const { data: winners, error } = await setRpsGameStatus(openGame.id, 'closed');
+        if (error) { flash('발표 실패: ' + rpsErr(error)); return; }
+        await sendLiveChatMessage(liveId, streamerName || '김대표', `🏆 가위바위보 최종 승자: ${(winners || []).join(', ')}! 축하합니다 🎉`, { isHost: true });
+        flash('당첨자를 발표했어요. 아래에서 포인트를 지급할 수 있어요.');
+    });
+
+    const handleCancel = () => run(async () => {
+        if (!window.confirm('진행 중인 가위바위보를 취소할까요?')) return;
+        const { error } = await setRpsGameStatus(openGame.id, 'cancelled');
+        if (error) flash('취소 실패: ' + rpsErr(error));
+    });
+
+    const handleArchive = (game) => run(async () => {
+        const { error } = await setRpsGameStatus(game.id, 'archived');
+        if (error) flash('내리기 실패: ' + rpsErr(error));
+    });
+
+    const handleSendPush = async () => {
         if (!window.confirm('참여 유도 앱 푸시 알림을 보낼까요? (클래스 전용 방송이면 참석 확정자에게만 발송됩니다)')) return;
         try {
             await sendLivePushByLiveId(liveId, {
-                title: '🔢 지금 라이브에서 숫자맞추기가 진행 중이에요!',
-                body: `${game.min_value}~${game.max_value} 사이 숫자를 맞혀보세요!`,
+                title: '✊ 지금 라이브에서 김대표와 가위바위보 대결 중!',
+                body: '라이브에 들어와서 김대표를 이겨보세요!',
                 route: '/home/dashboard',
             });
             flash('🔔 앱 알림을 보냈습니다.');
         } catch (e) {
-            console.warn('[AdminMocaLive] 숫자맞추기 알림 실패:', e);
+            console.warn('[AdminMocaLive] 가위바위보 알림 실패:', e);
             flash('알림 발송 실패');
         }
     };
 
-    const handleCancel = async (game) => {
-        if (!window.confirm('진행 중인 게임을 취소할까요? (정답 공개 없이 종료)')) return;
-        const { error } = await cancelNumberGame(game.id);
-        if (error) { flash('취소 실패: ' + (error.message || '')); return; }
-        flash('게임이 취소되었습니다.');
-        await load();
-    };
-
-    const handleEndNow = async (game) => {
-        if (!window.confirm('지금 바로 게임을 마감할까요? (당첨 인원이 안 찼어도 종료됩니다)')) return;
-        const { error } = await endNumberGameNow(game.id);
-        if (error) { flash('마감 실패: ' + (error.message || '')); return; }
-        flash('게임이 마감되었습니다.');
-        await load();
-    };
-
     const handleGrantPoints = async (game) => {
         const amount = Number(grantAmount);
-        if (!amount || amount <= 0) { flash('지급할 포인트 수를 입력해주세요.'); return; }
-
-        const nicknames = await fetchNumberGameWinnerNicknames(game.id);
-        if (nicknames.length === 0) { flash('당첨자가 없습니다.'); return; }
-        if (!window.confirm(`당첨자 ${nicknames.length}명에게 ${amount}P씩 지급할까요?`)) return;
-
+        const winners = game.winner_nicknames || [];
+        if (!amount || amount <= 0) { flash('지급할 포인트를 입력해주세요.'); return; }
+        if (winners.length === 0) { flash('당첨자가 없습니다.'); return; }
+        if (!window.confirm(`당첨자 ${winners.length}명에게 ${amount.toLocaleString()}P씩 지급할까요?`)) return;
         setGrantingGameId(game.id);
-        const results = await grantWinnerPoints(nicknames, amount, `모카TV 숫자맞추기 당첨 (정답 ${game.answer})`);
+        const results = await grantWinnerPoints(winners, amount, '모카TV 가위바위보 당첨');
         setGrantingGameId(null);
-
-        const successCount = results.filter((r) => r.success).length;
-        flash(`포인트 지급 완료: 성공 ${successCount}건 / 실패 ${results.length - successCount}건`);
+        const ok = results.filter((r) => r.success).length;
+        flash(`포인트 지급: 성공 ${ok}건 / 실패 ${results.length - ok}건`);
     };
 
-    // 시청자 화면에서 내리기(보관) - 당첨 기록/포인트 지급 이력은 그대로 남는다.
-    const handleArchive = async (game) => {
-        if (!window.confirm('이 게임을 시청자 화면에서 내릴까요? (당첨 기록은 어드민에 그대로 남습니다)')) return;
-        const { error } = await archiveNumberGame(game.id);
-        if (error) { flash('보관 실패: ' + (error.message || '')); return; }
-        flash('🗄 시청자 화면에서 내려갔습니다.');
-        await load();
-    };
+    const roundEntries = openGame ? (entries[openGame.round] || []) : [];
+    const survivors = openGame?.eligible_round ? (entries[openGame.eligible_round] || []).filter((e) => e.result === 'win') : [];
+    const canFinish = openGame?.round_status === 'revealed' && openGame.eligible_round > 0;
+    const shouldFinish = canFinish && openGame.survivor_count <= openGame.winner_target;
+    const handBtn = 'flex-1 py-4 rounded-2xl text-[30px] leading-none bg-white border-2 border-[var(--moca-border)] hover:border-[var(--moca-primary)] disabled:opacity-30';
 
     return (
         <div className="bg-[var(--moca-surface-2)] rounded-2xl p-5 lg:p-6 mt-3">
-            <p className="text-[14px] font-black text-[var(--moca-text)] mb-4">🔢 숫자 맞추기 관리</p>
+            <p className="text-[14px] font-black text-[var(--moca-text)] mb-4">✊ 가위바위보 관리</p>
 
             {msg && (
-                <div className="mb-4 px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12px] font-bold">
-                    {msg}
-                </div>
+                <div className="mb-4 px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12px] font-bold">{msg}</div>
             )}
 
-            {!hasOpenGame && (
+            {!openGame ? (
                 <div className="bg-white rounded-2xl p-4 lg:p-5 mb-4 space-y-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <input
-                            value={form.minValue}
-                            onChange={(e) => setForm((f) => ({ ...f, minValue: e.target.value }))}
-                            type="number"
-                            placeholder="최소"
-                            className="w-20 px-3 py-2.5 rounded-lg border border-[var(--moca-border)] text-[13px]"
-                        />
-                        <span className="text-[12px] text-[var(--moca-text-3)]">~</span>
-                        <input
-                            value={form.maxValue}
-                            onChange={(e) => setForm((f) => ({ ...f, maxValue: e.target.value }))}
-                            type="number"
-                            placeholder="최대"
-                            className="w-20 px-3 py-2.5 rounded-lg border border-[var(--moca-border)] text-[13px]"
-                        />
-                        <span className="text-[12px] text-[var(--moca-text-3)] ml-2">정답:</span>
-                        <input
-                            value={form.answer}
-                            onChange={(e) => setForm((f) => ({ ...f, answer: e.target.value }))}
-                            type="number"
-                            placeholder="예: 42"
-                            className="w-24 px-3 py-2.5 rounded-lg border border-[var(--moca-border)] text-[13px]"
-                        />
-                    </div>
                     <div className="flex items-center gap-2">
                         <input
                             value={form.prizeLabel}
@@ -612,76 +613,115 @@ const AdminMocaLiveNumberGamePanel = ({ liveId, streamerName }) => {
                             placeholder="경품 설명 (선택, 예: 스타벅스 기프티콘)"
                             className="flex-1 px-4 py-2.5 rounded-lg border border-[var(--moca-border)] text-[13px]"
                         />
+                        <span className="text-[11px] text-[var(--moca-text-3)]">최종</span>
                         <input
-                            value={form.winnerCount}
-                            onChange={(e) => setForm((f) => ({ ...f, winnerCount: e.target.value }))}
+                            value={form.winnerTarget}
+                            onChange={(e) => setForm((f) => ({ ...f, winnerTarget: e.target.value }))}
                             type="number"
                             min="1"
                             className="w-16 px-3 py-2.5 rounded-lg border border-[var(--moca-border)] text-[13px]"
                         />
-                        <span className="text-[11px] text-[var(--moca-text-3)]">명 당첨</span>
+                        <span className="text-[11px] text-[var(--moca-text-3)]">명</span>
                     </div>
-                    <button
-                        onClick={handleStart}
-                        disabled={saving}
-                        className="w-full py-3 rounded-lg bg-[var(--moca-primary)] text-white text-[13px] font-black disabled:opacity-50"
-                    >
-                        {saving ? '시작 중...' : '🔢 게임 시작'}
+                    <button onClick={handleCreate} disabled={busy} className="w-full py-3 rounded-lg bg-[var(--moca-primary)] text-white text-[13px] font-black disabled:opacity-50">
+                        ✊ 가위바위보 게임 열기
                     </button>
+                </div>
+            ) : (
+                <div className="bg-white rounded-2xl p-4 lg:p-5 mb-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                        <p className="text-[13.5px] font-black text-[var(--moca-text)]">
+                            {openGame.round > 0 ? `${openGame.round}라운드` : '대기 중'}
+                            <span className="text-[var(--moca-text-3)] font-bold"> · 생존 {openGame.survivor_count ?? '-'}명 · 최종 목표 {openGame.winner_target}명</span>
+                        </p>
+                        {openGame.prize_label && <span className="text-[11px] font-bold text-[var(--moca-text-3)]">🎁 {openGame.prize_label}</span>}
+                    </div>
+
+                    {picking ? (
+                        <>
+                            <div className="text-center">
+                                <p className="text-[40px] font-black text-red-500 leading-none tabular-nums">{remainingSec > 0 ? remainingSec : '마감'}</p>
+                                <p className="text-[12px] font-bold text-[var(--moca-text-3)] mt-1">선택한 사람 {roundEntries.length}명</p>
+                            </div>
+                            <div>
+                                <p className="text-[12px] font-black text-[var(--moca-text)] mb-2">
+                                    {remainingSec > 0 ? '마감되면 김대표 손을 고르세요' : '👇 김대표 손을 고르세요'}
+                                </p>
+                                <div className="flex gap-2">
+                                    {['scissors', 'rock', 'paper'].map((p) => (
+                                        <button key={p} onClick={() => handleReveal(p)} disabled={busy || remainingSec > 0} className={handBtn}>
+                                            {RPS_EMOJI[p]}<span className="block text-[11px] font-black text-[var(--moca-text-2)] mt-1">{RPS_LABEL[p]}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            {openGame.round_status === 'revealed' && (
+                                <div className="rounded-xl bg-[var(--moca-bg)] px-4 py-3 text-[12.5px] font-bold text-[var(--moca-text)]">
+                                    김대표 {RPS_EMOJI[openGame.host_pick]} · 참여 {openGame.last_round_participants}명 →{' '}
+                                    {openGame.last_round_survivors === 0
+                                        ? <span className="text-red-500">전원 탈락, 무효 (같은 멤버로 다시)</span>
+                                        : <>생존 <span className="text-emerald-600">{openGame.last_round_survivors}명</span></>}
+                                    {survivors.length > 0 && survivors.length <= 30 && (
+                                        <p className="text-[11.5px] text-[var(--moca-text-2)] mt-1.5">생존자: {survivors.map((e) => e.user_nickname).join(', ')}</p>
+                                    )}
+                                </div>
+                            )}
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={handleStartRound}
+                                    disabled={busy}
+                                    className={`flex-1 py-3 rounded-lg text-[13px] font-black disabled:opacity-50 ${shouldFinish ? 'bg-white border border-[var(--moca-border)] text-[var(--moca-text-2)]' : 'bg-[var(--moca-primary)] text-white'}`}
+                                >
+                                    ▶ {openGame.round + 1}라운드 시작 (10초)
+                                </button>
+                                {canFinish && (
+                                    <button
+                                        onClick={handleFinish}
+                                        disabled={busy}
+                                        className={`flex-1 py-3 rounded-lg text-[13px] font-black disabled:opacity-50 ${shouldFinish ? 'bg-amber-500 text-white' : 'bg-white border border-amber-300 text-amber-600'}`}
+                                    >
+                                        🏆 당첨 발표 (생존 {openGame.survivor_count}명)
+                                    </button>
+                                )}
+                            </div>
+                            {canFinish && !shouldFinish && (
+                                <p className="text-[11px] font-bold text-[var(--moca-text-3)]">생존자가 목표({openGame.winner_target}명)보다 많아요. 다음 라운드를 진행하세요.</p>
+                            )}
+                        </>
+                    )}
+
+                    <div className="flex items-center gap-3 pt-2 border-t border-[var(--moca-border)]">
+                        <button onClick={handleSendPush} className="text-[12px] font-black text-violet-600">🔔 알림 보내기</button>
+                        <button onClick={handleCancel} disabled={busy} className="text-[12px] font-black text-[var(--moca-text-3)]">🚫 게임 취소</button>
+                    </div>
                 </div>
             )}
 
-            {loading ? (
-                <p className="text-[12px] text-[var(--moca-text-3)] font-bold py-5 text-center">불러오는 중...</p>
-            ) : games.length === 0 ? (
-                <p className="text-[12px] text-[var(--moca-text-3)] font-bold py-5 text-center">등록된 게임이 없습니다.</p>
-            ) : (
+            {games.filter((g) => g.status !== 'open').length > 0 && (
                 <div className="space-y-3">
-                    {games.map((g) => (
-                        <div key={g.id} className="bg-white rounded-2xl p-4 lg:p-5">
+                    {games.filter((g) => g.status !== 'open').map((g) => (
+                        <div key={g.id} className="bg-white rounded-2xl p-4">
                             <div className="flex items-start justify-between gap-3 mb-2">
-                                <p className="text-[13.5px] font-bold text-[var(--moca-text)]">
-                                    {g.min_value}~{g.max_value} · 정답 {g.answer}
-                                    {g.prize_label && <span className="text-[var(--moca-text-3)]"> · {g.prize_label}</span>}
+                                <p className="text-[13px] font-bold text-[var(--moca-text)]">
+                                    {g.status === 'cancelled' ? '취소됨' : `🏆 ${(g.winner_nicknames || []).join(', ') || '당첨자 없음'}`}
+                                    <span className="text-[var(--moca-text-3)]"> · {g.round}라운드{g.prize_label ? ` · ${g.prize_label}` : ''}</span>
                                 </p>
-                                <span className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black ${
-                                    g.status === 'open' ? 'bg-red-100 text-red-700'
-                                    : g.status === 'closed' ? 'bg-gray-100 text-gray-500'
-                                    : g.status === 'archived' ? 'bg-slate-100 text-slate-400'
-                                    : 'bg-gray-100 text-gray-400'
-                                }`}>
-                                    {g.status === 'open' ? '🔴 진행 중' : g.status === 'closed' ? '마감' : g.status === 'archived' ? '🗄 보관됨' : '취소됨'}
+                                <span className="flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black bg-gray-100 text-gray-500">
+                                    {g.status === 'closed' ? '발표됨' : g.status === 'archived' ? '🗄 보관됨' : '취소됨'}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-[var(--moca-text-3)] mb-3">
-                                당첨 {g.current_winner_count}/{g.winner_count}명 · 참여 {(entriesByGame[g.id] || []).length}명
-                            </p>
-                            {(entriesByGame[g.id] || []).length > 0 && (
-                                <div className="mb-3 max-h-40 overflow-y-auto rounded-lg bg-[var(--moca-bg)] px-3 py-2 flex flex-col gap-1">
-                                    {entriesByGame[g.id].map((e) => (
-                                        <p key={e.user_nickname} className="text-[12px] text-[var(--moca-text)]">
-                                            {e.is_winner ? '🏆' : e.is_correct ? '✅' : '▫️'} <span className="font-bold">{e.user_nickname}</span> · {e.guess}
-                                            {e.is_winner ? ` (${e.winner_rank}번째 당첨)` : e.is_correct ? ' (정답, 인원 마감 후 제출)' : ''}
-                                        </p>
-                                    ))}
-                                </div>
-                            )}
-
-                            <div className="flex items-center gap-3 flex-wrap pt-2 border-t border-[var(--moca-border)] mt-2">
-                                {g.status === 'open' && (
-                                    <>
-                                        <button onClick={() => handleSendPush(g)} className="text-[12px] font-black text-violet-600">🔔 알림 보내기</button>
-                                        <button onClick={() => handleEndNow(g)} className="text-[12px] font-black text-[var(--moca-primary)]">⏹ 지금 마감</button>
-                                        <button onClick={() => handleCancel(g)} className="text-[12px] font-black text-[var(--moca-text-3)]">🚫 취소</button>
-                                    </>
-                                )}
-                                {g.status === 'closed' && (
+                            <div className="flex items-center gap-3 flex-wrap">
+                                {(g.winner_nicknames || []).length > 0 && (
                                     <>
                                         <input
                                             value={grantAmount}
                                             onChange={(e) => setGrantAmount(e.target.value)}
                                             type="number"
-                                            className="w-20 px-2.5 py-1.5 rounded-lg border border-[var(--moca-border)] text-[11px]"
+                                            placeholder="포인트"
+                                            className="w-24 px-2.5 py-1.5 rounded-lg border border-[var(--moca-border)] text-[11px]"
                                         />
                                         <span className="text-[11px] text-[var(--moca-text-3)]">P씩</span>
                                         <button
@@ -691,10 +731,10 @@ const AdminMocaLiveNumberGamePanel = ({ liveId, streamerName }) => {
                                         >
                                             {grantingGameId === g.id ? '지급 중...' : '🎁 당첨자 포인트 지급'}
                                         </button>
-                                        <button onClick={() => handleArchive(g)} className="text-[12px] font-black text-slate-400 hover:text-slate-600">
-                                            🗄 내리기
-                                        </button>
                                     </>
+                                )}
+                                {['closed', 'cancelled'].includes(g.status) && (
+                                    <button onClick={() => handleArchive(g)} className="text-[12px] font-black text-slate-400 hover:text-slate-600">🗄 내리기</button>
                                 )}
                             </div>
                         </div>
@@ -1166,7 +1206,7 @@ const LiveEngagementSummary = ({ liveId }) => {
         { key: 'heart_count', icon: '❤️', label: '하트' },
         { key: 'chat_count', icon: '💬', label: '채팅' },
         { key: 'quiz_participant_count', icon: '🎮', label: '퀴즈 참여' },
-        { key: 'number_game_participant_count', icon: '🔢', label: '숫자맞추기 참여' },
+        { key: 'number_game_participant_count', icon: '✊', label: '가위바위보 참여' },
         { key: 'keyword_event_participant_count', icon: '🔑', label: '정답맞추기 참여' },
         { key: 'unique_participant_count', icon: '👥', label: '순 참여자수' },
     ];
@@ -1438,7 +1478,7 @@ export const AdminMocaLiveControlPanel = ({ liveId, streamerName, chatHeightClas
         { id: 'pinned', label: '📌 고정댓글' },
         { id: 'auction', label: '🔨 경매' },
         { id: 'keyword', label: '💬 정답 맞추기' },
-        { id: 'number', label: '🔢 숫자 맞추기' },
+        { id: 'rps', label: '✊ 가위바위보' },
         { id: 'quiz', label: '🎮 실시간 퀴즈' },
     ];
 
@@ -1504,7 +1544,7 @@ export const AdminMocaLiveControlPanel = ({ liveId, streamerName, chatHeightClas
                 {tab === 'pinned' && <AdminMocaLivePinnedOnlyPanel liveId={liveId} chat={chat} />}
                 {tab === 'auction' && <AdminMocaLiveAuctionPanel liveId={liveId} streamerName={streamerName} />}
                 {tab === 'keyword' &&<AdminMocaLiveKeywordEventPanel liveId={liveId} streamerName={streamerName} />}
-                {tab === 'number' && <AdminMocaLiveNumberGamePanel liveId={liveId} streamerName={streamerName} />}
+                {tab === 'rps' && <AdminMocaLiveRpsPanel liveId={liveId} streamerName={streamerName} />}
                 {tab === 'quiz' && <AdminMocaLiveQuizPanel liveId={liveId} streamerName={streamerName} />}
             </div>
             </div>
