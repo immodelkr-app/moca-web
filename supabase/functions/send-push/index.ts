@@ -148,8 +148,19 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     
+    // 토큰은 user_id로만 저장되고 user_nickname은 비어 있다 → 닉네임을 회원 id로 바꿔서 찾는다
+    const idsForNicknames = async (nicknames: string[]): Promise<string[]> => {
+      const ids: string[] = [];
+      for (let i = 0; i < nicknames.length; i += 200) {
+        const { data, error } = await supabase.from("users").select("id").in("nickname", nicknames.slice(i, i + 200));
+        if (error) throw error;
+        ids.push(...(data || []).map((u: { id: string }) => u.id));
+      }
+      return ids;
+    };
+
     // Fetch push tokens (targeted 발송은 지정된 닉네임의 토큰만 조회)
-    let tokenQuery = supabase.from("user_push_tokens").select("token, user_nickname");
+    let tokenQuery = supabase.from("user_push_tokens").select("token, user_id");
     if (table === "targeted") {
       const nicknames: string[] = Array.isArray(record?.nicknames) ? record.nicknames : [];
       if (nicknames.length === 0) {
@@ -158,7 +169,7 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      tokenQuery = tokenQuery.in("user_nickname", nicknames);
+      tokenQuery = tokenQuery.in("user_id", await idsForNicknames(nicknames));
     }
     const { data: rawTokens, error: tokensError } = await tokenQuery;
 
@@ -166,9 +177,9 @@ serve(async (req) => {
 
     // excludeNicknames가 지정된 경우 해당 닉네임의 토큰은 발송 대상에서 제외 (예: 퀴즈 기참여자 제외 후 독려 알림)
     const excludeNicknames: string[] = Array.isArray(record?.excludeNicknames) ? record.excludeNicknames : [];
-    const excludeSet = new Set(excludeNicknames);
-    const tokens = excludeSet.size > 0
-      ? (rawTokens || []).filter((t: { user_nickname?: string }) => !excludeSet.has(t.user_nickname ?? ""))
+    const excludeIds = new Set(excludeNicknames.length > 0 ? await idsForNicknames(excludeNicknames) : []);
+    const tokens = excludeIds.size > 0
+      ? (rawTokens || []).filter((t: { user_id?: string }) => !excludeIds.has(t.user_id ?? ""))
       : rawTokens;
 
     if (!tokens || tokens.length === 0) {
