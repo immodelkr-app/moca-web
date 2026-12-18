@@ -9,6 +9,8 @@ import { getAdminToken } from './adminAuth';
 import { rewardPoints } from '../lib/imCoreAuth';
 
 export const LIVE_QUESTION_ROUTE = '/home/live-question';
+// 안드로이드에서 모카 앱의 질문 화면으로 열리는 공유 링크 (api/_question-og.js)
+export const SHARE_URL = 'https://immoca.kr/s/question';
 export const MAX_QUESTIONS = 3; // 서버(live_question_submit)와 같은 값
 
 // 질문을 받기 전에 공개 범위를 알리는 고정 안내 (관리자가 안내문을 바꿔도 항상 표시)

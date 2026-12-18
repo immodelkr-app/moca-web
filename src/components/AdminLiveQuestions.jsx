@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
     adminFetchRounds, adminCreateRound, adminCloseRound, adminAdoptQuestion,
-    isRoundTarget, ADOPT_POINTS, ADOPT_LABELS, LIVE_QUESTION_ROUTE,
+    isRoundTarget, ADOPT_POINTS, ADOPT_LABELS, LIVE_QUESTION_ROUTE, SHARE_URL, ADOPT_NOTICE,
 } from '../services/liveQuestionService';
 import { adminListUsers } from '../services/adminAuth';
 import { sendTargetedPush } from '../services/pushNotificationService';
@@ -203,6 +203,16 @@ const RoundCard = ({ round, users, onChanged }) => {
         onChanged();
     };
 
+    const handleShare = async () => {
+        const text = `📺 ${round.title}\n김대표에게 직접 물어보세요! ${ADOPT_NOTICE}`;
+        if (navigator.share) {
+            try { await navigator.share({ title: round.title, text, url: SHARE_URL }); } catch { /* 공유 취소 */ }
+            return;
+        }
+        await navigator.clipboard.writeText(`${text}\n${SHARE_URL}`);
+        alert('공유 문구와 링크를 복사했습니다. 카톡 등에 붙여넣어 주세요.');
+    };
+
     const handleAdopt = async (q, kind) => {
         if (!window.confirm(`"${q.content}"\n\n${q.nickname}님 질문을 ${ADOPT_LABELS[kind]}하고 ${ADOPT_POINTS[kind].toLocaleString()}P를 지급할까요?`)) return;
         setBusyId(q.id);
@@ -226,6 +236,12 @@ const RoundCard = ({ round, users, onChanged }) => {
             {expanded && (
                 <>
                     {isOpen && <PushPanel round={round} users={users} />}
+                    {isOpen && (
+                        <div>
+                            <button onClick={handleShare} className="w-full py-2.5 rounded-xl bg-[#FEE500] text-[#3C1E1E] text-sm font-black">💬 개인에게 링크 공유하기</button>
+                            <p className="text-[11px] text-[var(--moca-text-3)] mt-1">안드로이드는 모카 앱으로 열립니다. {round.grades.length > 0 && `${gradeText(round.grades)} 등급만 질문할 수 있습니다.`}</p>
+                        </div>
+                    )}
                     <div className="flex gap-2">
                         <button onClick={() => setBroadcast(true)} disabled={adopted.length === 0} className="flex-1 py-2.5 rounded-xl bg-[#1F1235] text-white text-sm font-black disabled:opacity-40">📺 방송용 화면 (채택 {adopted.length}개)</button>
                         {isOpen && <button onClick={handleClose} className="px-4 py-2.5 rounded-xl border border-red-200 text-red-500 text-sm font-bold">지금 마감</button>}

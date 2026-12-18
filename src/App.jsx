@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import ClassListPage from './components/ClassListPage';
 import ClassDetailPage from './components/ClassDetailPage';
 import MyClassesPage from './components/MyClassesPage';
@@ -52,6 +52,23 @@ import { useAuthSync } from './hooks/useAuthSync';
 import PopupBanner from './components/PopupBanner';
 import { initializePushNotifications } from './services/pushNotificationService';
 import { isLoggedIn, getUser } from './services/userService';
+
+// 앱을 켜둔 채 새 버전이 배포되면, 새로 생긴 화면으로 가는 푸시를 옛 버전은 모른다.
+// 같은 주소를 한 번만 새로 불러와 최신 버전으로 열고, 그래도 없는 주소면 홈으로 보낸다.
+const UNKNOWN_ROUTE_KEY = 'unknown_route_reloaded';
+function UnknownRoute() {
+    const { pathname, search } = useLocation();
+    const [shouldReload] = useState(() => sessionStorage.getItem(UNKNOWN_ROUTE_KEY) !== pathname);
+
+    useEffect(() => {
+        if (!shouldReload) return;
+        sessionStorage.setItem(UNKNOWN_ROUTE_KEY, pathname);
+        window.location.replace(pathname + search);
+    }, [shouldReload, pathname, search]);
+
+    if (shouldReload) return null;
+    return <Navigate to={isLoggedIn() ? (getUser()?.user_type === 'company' ? '/company/castings' : '/home/dashboard') : '/'} replace />;
+}
 
 function AppContent() {
     usePageView(); // 라우트 변경 감지 및 조회수 기록
@@ -224,7 +241,7 @@ function AppContent() {
                 <Route path="/home/contract" element={<Navigate to="/contract" replace />} />
                 
                 {/* 정의되지 않은 경로 처리 (빈 화면 방지) */}
-                <Route path="*" element={<Navigate to={isLoggedIn() ? (getUser()?.user_type === 'company' ? '/company/castings' : '/home/dashboard') : '/'} replace />} />
+                <Route path="*" element={<UnknownRoute />} />
 
             </Routes>
         </>

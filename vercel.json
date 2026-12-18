@@ -28,6 +28,10 @@
             "dest": "/api/og?type=casting&id=$1"
         },
         {
+            "src": "/s/question/?",
+            "dest": "/api/og?type=question"
+        },
+        {
             "handle": "filesystem"
         },
         {
