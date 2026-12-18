@@ -11,6 +11,9 @@ import { rewardPoints } from '../lib/imCoreAuth';
 export const LIVE_QUESTION_ROUTE = '/home/live-question';
 export const MAX_QUESTIONS = 3; // 서버(live_question_submit)와 같은 값
 
+// 질문을 받기 전에 공개 범위를 알리는 고정 안내 (관리자가 안내문을 바꿔도 항상 표시)
+export const ADOPT_NOTICE = '채택된 질문은 유튜브 「아임모델 김대표TV」와 모카라이브에서 소개될 수 있어요.';
+
 // 채택 포인트 (모집 문구에는 포인트를 내세우지 않고 채택 시에만 지급)
 export const ADOPT_POINTS = { adopted: 2000, best: 5000 };
 export const ADOPT_LABELS = { adopted: '채택', best: '베스트' };

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchCurrentRound, LIVE_QUESTION_ROUTE, MAX_QUESTIONS } from '../services/liveQuestionService';
+import { fetchCurrentRound, LIVE_QUESTION_ROUTE, MAX_QUESTIONS, ADOPT_NOTICE } from '../services/liveQuestionService';
 
 const seenKey = (id) => `live_question_popup_${id}`;
 
@@ -60,9 +60,10 @@ const LiveQuestionCard = () => {
                     >
                         <p className="text-[44px] leading-none mb-3">📺</p>
                         <h2 id="live-question-popup-title" className="text-xl font-black text-[#1F1235] break-keep">{round.title}</h2>
-                        <p className="text-sm text-[#5B4E7A] leading-relaxed whitespace-pre-wrap break-keep mt-2 mb-6">
-                            {round.intro || '궁금했던 것을 남겨주세요. 방송에서 김대표가 직접 답해드려요!'}
+                        <p className="text-sm text-[#5B4E7A] leading-relaxed whitespace-pre-wrap break-keep mt-2 mb-4">
+                            {round.intro || '모델 활동하며 궁금했던 것을 김대표에게 편하게 물어보세요.'}
                         </p>
+                        <p className="flex items-start gap-2 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] px-4 py-3 mb-6 text-[13px] font-bold text-[#9F1239] leading-relaxed break-keep text-left"><span aria-hidden="true">📺</span>{ADOPT_NOTICE}</p>
                         <button onClick={open} className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#9333EA] to-[#C084FC] text-white font-black active:scale-[0.98] transition-all">30초 만에 질문하기</button>
                         <button onClick={() => setShowPopup(false)} className="w-full pt-4 text-sm font-bold text-[#6B7280]">다음에 할게요</button>
                     </div>

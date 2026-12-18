@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchCurrentRound, submitLiveQuestion, MAX_QUESTIONS } from '../services/liveQuestionService';
+import { fetchCurrentRound, submitLiveQuestion, MAX_QUESTIONS, ADOPT_NOTICE } from '../services/liveQuestionService';
 
 // 주제별 예시 문장. 관리자가 새로 만든 주제는 기본 예시를 보여준다.
 const EXAMPLES = {
@@ -82,7 +82,7 @@ const LiveQuestionPage = () => {
 
         if (step === 'done') return (
             <Notice icon="mark_email_read" title={remaining > 0 ? '질문이 전달됐어요!' : `질문 ${MAX_QUESTIONS}개를 모두 보내주셨어요`} onHome={goHome}>
-                <p>방송에서 김대표가 직접 답해드릴게요.</p>
+                <p>{ADOPT_NOTICE}</p>
                 {round.live_at && <p className="font-black text-[#E11D48] mt-1">📺 {formatLiveAt(round.live_at)}</p>}
                 {remaining > 0 && (
                     <button onClick={() => setStep('topic')} className={`${primaryButton} mt-6 px-8`}>
@@ -104,6 +104,7 @@ const LiveQuestionPage = () => {
                     <>
                         {round.intro && <p className="text-sm text-[#5B4E7A] leading-relaxed whitespace-pre-wrap mb-4">{round.intro}</p>}
                         <h2 className="text-2xl font-black text-[#1F1235] leading-snug break-keep mb-5">이번 방송,<br />어떤 얘기가 궁금하세요?</h2>
+                        <p className="flex items-start gap-2 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] px-4 py-3 mb-5 text-[13px] font-bold text-[#9F1239] leading-relaxed break-keep text-left"><span aria-hidden="true">📺</span>{ADOPT_NOTICE}</p>
                         <div className="space-y-2.5">
                             {round.topics.map((t) => (
                                 <button
@@ -144,6 +145,7 @@ const LiveQuestionPage = () => {
                 {step === 'nickname' && (
                     <>
                         <h2 className="text-2xl font-black text-[#1F1235] leading-snug break-keep mb-5">방송에서 닉네임을<br />불러도 될까요?</h2>
+                        <p className="flex items-start gap-2 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] px-4 py-3 mb-5 text-[13px] font-bold text-[#9F1239] leading-relaxed break-keep text-left"><span aria-hidden="true">📺</span>{ADOPT_NOTICE}</p>
                         <div className="space-y-2.5 mb-6" role="radiogroup" aria-label="닉네임 공개 여부">
                             {[
                                 { value: true, icon: 'campaign', label: '네, 불러주세요', sub: '닉네임과 함께 질문을 소개해요' },

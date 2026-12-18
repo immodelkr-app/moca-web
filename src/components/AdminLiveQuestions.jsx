@@ -10,7 +10,7 @@ import { sendTargetedPush } from '../services/pushNotificationService';
 const GRADES = ['SILVER', 'GOLD', 'IMODEL', 'VIP'];
 const EMPTY_FORM = {
     title: '모델활동 궁금해요',
-    intro: '모델 활동하며 궁금했던 것을 남겨주세요. 방송에서 김대표가 직접 답해드려요!',
+    intro: '모델 활동하며 궁금했던 것을 김대표에게 편하게 물어보세요.',
     topics: '오디션, 프로필, 수입·계약, 대표님 이야기, 기타',
     grades: [],
     liveAt: '',
@@ -18,7 +18,7 @@ const EMPTY_FORM = {
 };
 // 포인트는 문구에 내세우지 않는다 (채택 시 깜짝 지급)
 const PUSH_PRESETS = {
-    all: { title: '📺 김대표에게 직접 물어보세요', body: '모델 활동하며 궁금했던 것, 30초면 질문할 수 있어요. 방송에서 직접 답해드려요!' },
+    all: { title: '📺 김대표에게 직접 물어보세요', body: '모델 활동하며 궁금했던 것을 30초 만에 남겨보세요. 채택되면 유튜브 김대표TV와 모카라이브에서 소개될 수 있어요!' },
     remind: { title: '⏰ 방송 질문, 곧 마감돼요', body: '아직 질문을 안 남기셨어요. 궁금했던 것 하나만 편하게 남겨주세요!' },
 };
 
@@ -97,7 +97,7 @@ const CreateForm = ({ users, onCreated }) => {
             >
                 {saving ? '만드는 중...' : '모집 시작'}
             </button>
-            <p className="text-[11px] text-[var(--moca-text-3)]">시작하면 대상 회원의 홈에 카드와 팝업이 바로 나타납니다. 푸시는 시작한 뒤 따로 보냅니다.</p>
+            <p className="text-[11px] text-[var(--moca-text-3)]">채택 시 유튜브·모카라이브에 소개될 수 있다는 안내는 회원 화면에 항상 표시됩니다. 시작하면 대상 회원의 홈에 카드와 팝업이 바로 나타납니다. 푸시는 시작한 뒤 따로 보냅니다.</p>
         </div>
     );
 };
