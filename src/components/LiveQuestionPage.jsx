@@ -181,7 +181,7 @@ const LiveQuestionPage = () => {
                 <button onClick={goBack} aria-label="뒤로" className="w-9 h-9 rounded-xl bg-[#F3E8FF] border border-[#E8E0FA] flex items-center justify-center flex-shrink-0">
                     <span className="material-symbols-outlined text-[20px] text-[#7C3AED]">arrow_back</span>
                 </button>
-                <h1 className="text-lg font-black tracking-tight text-[#1F1235] truncate">{round?.eligible ? round.title : '방송질문'}</h1>
+                <h1 className="text-lg font-black tracking-tight text-[#1F1235] truncate">{round?.eligible ? round.title : '모델활동 궁금해요'}</h1>
             </div>
             <div className="px-5 max-w-lg mx-auto">{renderBody()}</div>
         </div>

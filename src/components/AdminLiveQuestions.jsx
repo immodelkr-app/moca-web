@@ -9,7 +9,7 @@ import { sendTargetedPush } from '../services/pushNotificationService';
 
 const GRADES = ['SILVER', 'GOLD', 'IMODEL', 'VIP'];
 const EMPTY_FORM = {
-    title: '김대표 라이브, 여러분의 질문으로 만들어요',
+    title: '모델활동 궁금해요',
     intro: '모델 활동하며 궁금했던 것을 남겨주세요. 방송에서 김대표가 직접 답해드려요!',
     topics: '오디션, 프로필, 수입·계약, 대표님 이야기, 기타',
     grades: [],
