@@ -16,6 +16,7 @@ import MocaLiveReplaySection from './MocaLiveReplaySection';
 import MocaGramStrip from './MocaGramStrip';
 import NowRecruitingSection from './NowRecruitingSection';
 import MocaShortsStrip from './MocaShortsStrip';
+import LiveQuestionCard from './LiveQuestionCard';
 
 // 바로가기 (최근 30일 실사용 많은 순). 투어일지는 위에 별도 강조 카드로 노출
 const SHORTCUT_ITEMS = [
@@ -200,6 +201,9 @@ const HomeDashboard = () => {
                     <span className="material-symbols-outlined text-[#8B5CF6] text-[18px] flex-shrink-0 mr-0.5">chevron_right</span>
                 </div>
             </div>
+
+            {/* ── 3-1. 방송질문 모집 (모집중 + 대상 회원에게만) ── */}
+            <LiveQuestionCard />
 
             {/* ── 4. 메인 바로가기: 에이전시 / 모델 프로필 (납작한 2열) ── */}
             <div className="px-6 mb-8">

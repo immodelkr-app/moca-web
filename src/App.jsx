@@ -39,6 +39,7 @@ import CertificationFeed from './components/CertificationFeed';
 import CeoQuizBoard from './components/CeoQuizBoard';
 import SmartProfile from './components/SmartProfile';
 import QnABoard from './components/QnABoard';
+import LiveQuestionPage from './components/LiveQuestionPage';
 import PublicProfileList from './components/PublicProfileList';
 import PublicProfileDetail from './components/PublicProfileDetail';
 import MyPublicProfile from './components/MyPublicProfile';
@@ -191,6 +192,7 @@ function AppContent() {
                         <Route path="quiz" element={<CeoQuizBoard />} />
                         <Route path="smart-profile" element={<SmartProfile />} />
                         <Route path="qna" element={<QnABoard />} />
+                        <Route path="live-question" element={<LiveQuestionPage />} />
                         <Route path="profiles" element={<PublicProfileList />} />
                         <Route path="profiles/:id" element={<PublicProfileDetail />} />
                         <Route path="my-profile" element={<MyPublicProfile />} />

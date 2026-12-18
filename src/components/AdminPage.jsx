@@ -13,7 +13,7 @@ import AdminAIMarketing from './AdminAIMarketing';
 import AdminContractViewerModal from './AdminContractViewerModal';
 import { fetchAllCertPostsForAdmin, setHotStatus, setMarketingPick, deleteCertPost, parseImageUrls } from '../services/certificationService';
 import { fetchAllCurrentPhotos, deleteCurrentPhoto } from '../services/currentPhotosService';
-import { fetchAllQnaPostsForAdmin, updateAdminReply, deleteQnaPostAsAdmin, QNA_CATEGORIES, getCategoryInfo, adoptQnaPost, ADOPT_POINTS, ADOPT_LABELS } from '../services/qnaService';
+import { fetchAllQnaPostsForAdmin, updateAdminReply, deleteQnaPostAsAdmin, QNA_CATEGORIES, getCategoryInfo } from '../services/qnaService';
 import { fetchContracts, approveContract, rejectContract, deleteContract, logGradeChange, fetchGradeHistory } from '../services/adminService';
 import { AI_TREND_CATEGORIES } from '../constants/diaryCategories';
 import { sendAlimtalk, sendBulkMessage, sendFriendtalk } from '../services/solapiService';
@@ -25,6 +25,7 @@ import AdminCompanyVerification from './AdminCompanyVerification';
 import AdminModelCastings from './AdminModelCastings';
 import AdminAttendanceCoupons from './AdminAttendanceCoupons';
 import AdminCeoQuiz from './AdminCeoQuiz';
+import AdminLiveQuestions from './AdminLiveQuestions';
 import AdminMocaLive from './AdminMocaLive';
 
 
@@ -1164,6 +1165,12 @@ const AdminPage = () => {
                         className={`pb-3 px-3 text-[13px] font-bold transition-all border-b-2 rounded-t-lg ${activeTab === 'ceo-quiz' ? 'border-fuchsia-500 text-fuchsia-700 bg-fuchsia-50' : 'border-transparent text-gray-500 hover:text-[var(--moca-text)] hover:bg-gray-50'}`}
                     >
                         🎁 모카퀴즈 관리
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('live-questions')}
+                        className={`pb-3 px-3 text-[13px] font-bold transition-all border-b-2 rounded-t-lg ${activeTab === 'live-questions' ? 'border-rose-500 text-rose-700 bg-rose-50' : 'border-transparent text-gray-500 hover:text-[var(--moca-text)] hover:bg-gray-50'}`}
+                    >
+                        📺 방송질문 모집
                     </button>
                     <button
                         onClick={() => setActiveTab('moca-live')}
@@ -2730,8 +2737,6 @@ const AdminPage = () => {
                             trial: { title: '🎁 새 체험단이 떴어요!', body: '모델뷰티에서 체험단 모집이 시작됐어요. 지금 확인하고 신청해보세요!', route: '/home/dashboard' },
                             casting: { title: '📢 모카캐스팅 NEW 캐스팅 업데이트!', body: '모카캐스팅에 새로운 캐스팅 정보가 올라왔어요. 지금 바로 확인해보세요!', route: '/home/castings' },
                             live: { title: '🔴 지금 라이브 방송 중!', body: '모델뷰티에서 라이브방송이 시작됐어요. 지금 바로 시청해보세요!', route: '/home/dashboard?openMbLive=1' },
-                            // 포인트는 내세우지 않고 참여만 요청 (채택 시 깜짝 지급)
-                            livequestion: { title: '📺 김대표 라이브, 여러분의 질문으로 만들어요', body: '모델 활동하며 궁금했던 것, 김대표에게 직접 묻고 싶은 것을 남겨주세요. 방송에서 직접 답해드려요!', route: '/home/qna?category=live' },
                         };
                         if (presets[preset]) setPushForm(presets[preset]);
                     };
@@ -2888,7 +2893,6 @@ const AdminPage = () => {
                                                     { key: 'trial', label: '🎁 체험단 모집', color: 'bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100' },
                                                     { key: 'casting', label: '📢 모카캐스팅 업데이트', color: 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100' },
                                                     { key: 'live', label: '🔴 라이브 시작', color: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100' },
-                                                    { key: 'livequestion', label: '📺 방송질문 모집', color: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' },
                                                 ].map(p => (
                                                     <button key={p.key} onClick={() => applyPushPreset(p.key)} className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${p.color}`}>{p.label}</button>
                                                 ))}
@@ -2909,7 +2913,7 @@ const AdminPage = () => {
                                         <div>
                                             <label className="block text-xs font-bold text-[var(--moca-text-2)] mb-1">탭 시 이동 경로</label>
                                             <div className="flex flex-wrap gap-2">
-                                                {['/agencies', '/home/class', '/home/tv', '/home/message', '/home/dashboard', '/home/castings', '/home/qna?category=live'].map(r => (
+                                                {['/agencies', '/home/class', '/home/tv', '/home/message', '/home/dashboard', '/home/castings', '/home/live-question'].map(r => (
                                                     <button key={r} onClick={() => setPushForm(p => ({ ...p, route: r }))}
                                                         className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${
                                                             pushForm.route === r ? 'bg-[var(--moca-primary)] text-white border-[var(--moca-primary)]' : 'bg-[var(--moca-bg)] text-[var(--moca-text-2)] border-[var(--moca-border)] hover:border-[var(--moca-primary)]'
@@ -3948,9 +3952,7 @@ const AdminPage = () => {
                 {activeTab === 'qna' && (() => {
                     const filteredQna = qnaFilter === 'unanswered'
                         ? qnaPosts.filter(p => !p.admin_reply)
-                        : qnaFilter === 'live'
-                            ? qnaPosts.filter(p => p.category === 'live')
-                            : qnaPosts;
+                        : qnaPosts;
 
                     // 입력칸은 수정 시 기존 답변으로 채워서 시작 (입력한 적 없으면 undefined)
                     const getReplyText = (post) => qnaReplyInputs[post.id] ?? post.admin_reply ?? '';
@@ -3978,14 +3980,6 @@ const AdminPage = () => {
                         }
                         setQnaPosts(prev => prev.map(p => p.id === post.id ? data : p));
                         setQnaReplyInputs(prev => { const next = { ...prev }; delete next[post.id]; return next; });
-                    };
-
-                    const handleAdopt = async (post, kind) => {
-                        if (!window.confirm(`"${post.title}"\n${post.user_name}님 질문을 ${ADOPT_LABELS[kind]}하고 ${ADOPT_POINTS[kind].toLocaleString()}P를 지급할까요?`)) return;
-                        const { error } = await adoptQnaPost(getAdminToken(), post.id, kind);
-                        if (error) { alert(error); return; }
-                        setQnaPosts(prev => prev.map(p => p.id === post.id ? { ...p, adopt_kind: kind, adopted_at: new Date().toISOString() } : p));
-                        alert(`${post.user_name}님에게 ${ADOPT_POINTS[kind].toLocaleString()}P를 지급했습니다.`);
                     };
 
                     const handleDeletePost = async (postId, title) => {
@@ -4021,12 +4015,6 @@ const AdminPage = () => {
                                         className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${qnaFilter === 'unanswered' ? 'bg-amber-500 text-white border-amber-500' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
                                     >
                                         미답변만
-                                    </button>
-                                    <button
-                                        onClick={() => setQnaFilter('live')}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${qnaFilter === 'live' ? 'bg-rose-500 text-white border-rose-500' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
-                                    >
-                                        방송질문 {qnaPosts.filter(p => p.category === 'live').length}
                                     </button>
                                     <button
                                         onClick={async () => {
@@ -4080,11 +4068,6 @@ const AdminPage = () => {
                                                                         <span className="material-symbols-outlined text-[11px]">lock</span> 비공개
                                                                     </span>
                                                                 )}
-                                                                {post.adopt_kind && (
-                                                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-600">
-                                                                        {post.adopt_kind === 'best' ? '🏆 베스트' : '🎉 채택'} {ADOPT_POINTS[post.adopt_kind].toLocaleString()}P 지급
-                                                                    </span>
-                                                                )}
                                                                 {post.admin_reply ? (
                                                                     <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">답변완료</span>
                                                                 ) : (
@@ -4121,21 +4104,6 @@ const AdminPage = () => {
                                                                 <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{post.content}</p>
                                                             </div>
                                                         </div>
-
-                                                        {/* 방송질문 채택 (한 글에 한 번만, 서버가 중복 지급 차단) */}
-                                                        {post.category === 'live' && !post.adopt_kind && (
-                                                            <div className="flex gap-2">
-                                                                {['adopted', 'best'].map(kind => (
-                                                                    <button
-                                                                        key={kind}
-                                                                        onClick={() => handleAdopt(post, kind)}
-                                                                        className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all ${kind === 'best' ? 'bg-rose-500 text-white hover:bg-rose-600' : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'}`}
-                                                                    >
-                                                                        {kind === 'best' ? '🏆' : '🎉'} {ADOPT_LABELS[kind]} ({ADOPT_POINTS[kind].toLocaleString()}P)
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                        )}
 
                                                         {/* 기존 답변 표시 */}
                                                         {post.admin_reply && (
@@ -4218,6 +4186,10 @@ const AdminPage = () => {
 
                 {activeTab === 'ceo-quiz' && (
                     <AdminCeoQuiz />
+                )}
+
+                {activeTab === 'live-questions' && (
+                    <AdminLiveQuestions />
                 )}
 
                 {activeTab === 'moca-live' && (

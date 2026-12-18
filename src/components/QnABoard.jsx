@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { getUser } from '../services/userService';
 import {
     fetchQnaPosts, fetchQnaPost, createQnaPost, deleteQnaPost,
     QNA_CATEGORIES, getCategoryInfo
 } from '../services/qnaService';
+import { LIVE_QUESTION_ROUTE } from '../services/liveQuestionService';
 
 /* ─── 날짜 포맷 ─────────────────────────────────────────────── */
 const formatDate = (str) => {
@@ -14,9 +15,6 @@ const formatDate = (str) => {
 };
 
 /* ─── 작성 모달 ─────────────────────────────────────────────── */
-// 방송질문 작성 시 보여줄 예시 (어떤 질문을 쓰면 되는지 감을 주기 위함)
-const LIVE_PLACEHOLDER = '방송에서 김대표가 직접 답해드려요. 예)\n· 오디션에서 꼭 보는 포인트는 뭔가요?\n· 프로필 사진은 얼마나 자주 바꿔야 하나요?\n· 경력이 없어도 광고 촬영 기회를 잡을 수 있나요?\n· 대표님은 광고모델로 어떻게 데뷔하셨어요?\n· 대표님이 모델 일 하면서 가장 힘들었던 순간은요?';
-
 const WriteModal = ({ onClose, onSuccess, user, initialCategory }) => {
     const [form, setForm] = useState({ category: initialCategory || 'app', title: '', content: '', is_locked: false });
     const [submitting, setSubmitting] = useState(false);
@@ -30,10 +28,8 @@ const WriteModal = ({ onClose, onSuccess, user, initialCategory }) => {
         setError('');
         const { error: err } = await createQnaPost({
             user_id: user?.id || user?.nickname || '',
-            user_name: user?.name || user?.nickname || '익명',
+            user_name: user?.nickname || '익명',
             ...form,
-            // 방송질문은 방송에서 읽으므로 공개글만
-            is_locked: form.category === 'live' ? false : form.is_locked,
         });
         setSubmitting(false);
         if (err) { setError('등록 중 오류가 발생했습니다.'); return; }
@@ -99,15 +95,15 @@ const WriteModal = ({ onClose, onSuccess, user, initialCategory }) => {
                             value={form.content}
                             onChange={e => setForm(p => ({ ...p, content: e.target.value }))}
                             maxLength={500}
-                            rows={form.category === 'live' ? 7 : 5}
-                            placeholder={form.category === 'live' ? LIVE_PLACEHOLDER : '궁금한 내용을 자세히 적어주세요.'}
+                            rows={5}
+                            placeholder="궁금한 내용을 자세히 적어주세요."
                             className="w-full bg-[#F8F5FF] border border-[#E8E0FA] rounded-xl px-4 py-3 text-[#1F1235] text-sm placeholder-[#9CA3AF] focus:outline-none focus:border-[#9333EA] focus:ring-2 focus:ring-[#9333EA]/10 transition-colors resize-none leading-relaxed"
                         />
                         <p className="text-right text-[10px] text-[#9CA3AF] mt-1">{form.content.length}/500</p>
                     </div>
 
-                    {/* 잠금 토글 (방송질문은 공개만) */}
-                    {form.category !== 'live' && <div className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F5FF] border border-[#E8E0FA]">
+                    {/* 잠금 토글 */}
+                    <div className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F5FF] border border-[#E8E0FA]">
                         <div className="flex items-center gap-2">
                             <span className="material-symbols-outlined text-[18px] text-[#9CA3AF]">{form.is_locked ? 'lock' : 'lock_open'}</span>
                             <div>
@@ -122,7 +118,7 @@ const WriteModal = ({ onClose, onSuccess, user, initialCategory }) => {
                         >
                             <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-all ${form.is_locked ? 'left-[26px]' : 'left-0.5'}`} />
                         </button>
-                    </div>}
+                    </div>
 
                     {/* 에러 */}
                     {error && (
@@ -269,6 +265,9 @@ const QnABoard = () => {
         load();
     };
 
+    // 이미 발송된 푸시의 옛 방송질문 링크
+    if (searchParams.get('category') === 'live') return <Navigate to={LIVE_QUESTION_ROUTE} replace />;
+
     return (
         <div className="min-h-screen pb-32" style={{ backgroundColor: 'var(--moca-bg)' }}>
 
@@ -350,11 +349,6 @@ const QnABoard = () => {
                                                 </span>
                                                 {post.is_locked && (
                                                     <span className="material-symbols-outlined text-[13px] text-[#9CA3AF]">lock</span>
-                                                )}
-                                                {post.adopt_kind && (
-                                                    <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-[#FFE4E6] text-[#E11D48]">
-                                                        {post.adopt_kind === 'best' ? '🏆 베스트 질문' : '🎉 채택'}
-                                                    </span>
                                                 )}
                                                 {post.has_reply ? (
                                                     <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-[#9333EA] text-white ml-auto">답변완료</span>
