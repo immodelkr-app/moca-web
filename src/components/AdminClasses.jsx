@@ -7,6 +7,7 @@ import {
     fetchClassFeedback, updateFeedbackVisibility, replyToFeedback, deleteFeedback,
     fetchClassStats,
     getClassNonReviewers,
+    fetchDayReminderIds, setDayReminder,
 } from '../services/classService';
 import { supabase } from '../services/supabaseClient';
 import { sendBulkMessage } from '../services/solapiService';
@@ -293,12 +294,28 @@ const AdminClasses = () => {
 
     useEffect(() => { loadClasses(); }, []);
 
+    const [dayReminderIds, setDayReminderIds] = useState([]); // 당일 오전 10시 알림을 켠 클래스
+
     const loadClasses = async () => {
         setLoading(true);
         const { data, error } = await fetchClasses();
         if (data) setClasses(data);
         if (error) showError('클래스 목록을 불러오지 못했습니다: ' + (error.message || String(error)));
+        const reminders = await fetchDayReminderIds();
+        if (reminders.error) showError('당일 알림 설정을 불러오지 못했습니다.');
+        else setDayReminderIds(reminders.data);
         setLoading(false);
+    };
+
+    const handleToggleDayReminder = async (cls) => {
+        const on = !dayReminderIds.includes(cls.id);
+        const msg = on
+            ? `[${cls.title}]\n일시: ${cls.class_date || '미정'}\n\n수업 당일 오전 10시에 참석 확정자에게 자동으로 알립니다.\n앱푸시로 보내고, 푸시를 받을 수 없는 분에게만 문자를 보냅니다.\n등록된 요일·시간·종료일 그대로 나가니 확인해 주세요.\n\n켤까요?`
+            : `[${cls.title}]\n당일 오전 10시 알림을 끌까요?`;
+        if (!window.confirm(msg)) return;
+        const { error } = await setDayReminder(cls.id, on);
+        if (error) { showError('당일 알림 설정을 바꾸지 못했습니다.'); return; }
+        setDayReminderIds(prev => on ? [...prev, cls.id] : prev.filter(id => id !== cls.id));
     };
 
     const showError = (message) => {
@@ -959,6 +976,13 @@ const AdminClasses = () => {
                                                         클래스 완료
                                                     </button>
                                                 </div>
+                                                <button
+                                                    onClick={() => handleToggleDayReminder(cls)}
+                                                    aria-pressed={dayReminderIds.includes(cls.id)}
+                                                    className={`w-full py-2.5 rounded-2xl text-[12px] font-black border transition-all ${dayReminderIds.includes(cls.id) ? 'bg-amber-400 text-white border-amber-400' : 'bg-white text-[var(--moca-text-3)] border-[var(--moca-border)]'}`}
+                                                >
+                                                    {dayReminderIds.includes(cls.id) ? '🔔 당일 오전 10시 알림 켜짐' : '🔕 당일 오전 10시 알림 꺼짐'}
+                                                </button>
                                                 <div className="flex gap-2">
                                                     <button onClick={() => handleOpenAudition(cls)} className="flex-1 flex flex-col items-center justify-center py-2 rounded-2xl border border-[var(--moca-border)] text-[var(--moca-text-3)] hover:text-fuchsia-600 hover:bg-fuchsia-50 hover:border-fuchsia-200 transition-all font-bold">
                                                         <span className="material-symbols-outlined text-[18px] mb-0.5">theater_comedy</span>

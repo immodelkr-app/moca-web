@@ -3,7 +3,7 @@
  * MOCA 클래스 관리 및 신청 관련 서비스
  */
 import { supabase, isSupabaseEnabled } from './supabaseClient';
-import { attachUserPhones } from './adminAuth';
+import { attachUserPhones, getAdminToken } from './adminAuth';
 import { shrinkImage } from './certificationService';
 
 // 클래스 목록 가져오기
@@ -131,6 +131,14 @@ export const updateClass = async (classId, classData, pricingArray) => {
 
     return { data: updatedClass, error: deletePricingError };
 };
+
+// 관리자: 수업 당일 오전 10시 알림을 켠 클래스 id 목록 / 켜기·끄기 (발송은 DB 예약작업 class-day-reminders)
+export const fetchDayReminderIds = async () => {
+    const { data, error } = await supabase.rpc('class_day_reminder_list', { p_admin_key: getAdminToken() });
+    return { data: data || [], error };
+};
+export const setDayReminder = (classId, on) =>
+    supabase.rpc('class_day_reminder_set', { p_admin_key: getAdminToken(), p_class_id: classId, p_on: on });
 
 // 클래스 삭제
 export const deleteClass = async (classId) => {
